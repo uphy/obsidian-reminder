@@ -1,6 +1,6 @@
 import type { Reminder } from "model/reminder";
 import type { DateTime, Later } from "model/time";
-import { App, Modal } from "obsidian";
+import { App, Keymap, Modal } from "obsidian";
 import ReminderView from "ui/Reminder.svelte";
 import type { ReminderActions } from "./reminder-actions";
 
@@ -48,9 +48,9 @@ export class NotificationModal extends Modal {
           this.actions.done();
           this.close();
         },
-        onOpenFile: () => {
+        onOpenFile: (evt?: MouseEvent) => {
           this.canceled = true;
-          this.actions.openFile();
+          this.actions.openFile(evt ? Keymap.isModEvent(evt) : false);
           this.close();
         },
         onMute: () => {

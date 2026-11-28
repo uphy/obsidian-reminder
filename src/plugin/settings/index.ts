@@ -85,6 +85,7 @@ export class Settings {
   reNotifyMutedOnStartup: SettingModel<boolean, boolean>;
   notificationPopupStyle: SettingModel<string, string>;
   openNoteOnReminderClick: SettingModel<boolean, boolean>;
+  alwaysOpenInNewTab: SettingModel<boolean, boolean>;
   useSystemNotification: SettingModel<boolean, boolean>;
   showPopupWithSystemNotification: SettingModel<boolean, boolean>;
   keepSystemNotificationOnScreen: SettingModel<boolean, boolean>;
@@ -253,6 +254,16 @@ export class Settings {
       .name("Open note on reminder click")
       .desc(
         "When clicking a reminder in the reminder list or a system notification, open the note directly instead of showing the reminder popup.",
+      )
+      .toggle(false)
+      .build(new RawSerde());
+
+    this.alwaysOpenInNewTab = this.settings
+      .newSettingBuilder()
+      .key("alwaysOpenInNewTab")
+      .name("Always open notes in a new tab")
+      .desc(
+        "When opening a reminder's note from the reminder list, the reminder popup, or a system notification, open it in a new tab instead of replacing the current one. A tab already showing the note is reused. Ctrl/Cmd-click opens a new tab even when this is off.",
       )
       .toggle(false)
       .build(new RawSerde());
@@ -964,6 +975,7 @@ export class Settings {
         this.reNotifyMutedOnStartup,
         this.notificationPopupStyle,
         this.openNoteOnReminderClick,
+        this.alwaysOpenInNewTab,
         this.useSystemNotification,
         this.showPopupWithSystemNotification,
         this.keepSystemNotificationOnScreen,
