@@ -93,6 +93,25 @@ You can't insert any characters other than date/time between ⏰ and 📅.
 
 :::
 
+### Where ⏰ is inserted
+
+When you add a reminder to a task that has no ⏰ yet (for example by picking
+a date after typing `(@`), the ⏰ date is inserted right after the task's
+title, before any Tasks Plugin fields, wherever you typed the trigger.
+
+```markdown
+- [ ] Task ⏰ 2021-09-16 📅 2021-09-17 🛫 2021-09-15 ⏫
+```
+
+This is on purpose. The Tasks Plugin reads its fields from the end of the
+line and stops at the first value it doesn't recognize, and ⏰ is not one of
+its fields. If ⏰ came after 📅 and the other fields, the Tasks Plugin would
+treat those fields as part of the description, so the task would lose its
+due date, priority, and so on.
+
+A task that already has ⏰ keeps it where it is: changing the date (or
+snoozing) only replaces the date.
+
 ### Fall back to due, scheduled, or start date
 
 With "Distinguish between reminder date and due date" enabled, a task
