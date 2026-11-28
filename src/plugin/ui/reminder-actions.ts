@@ -1,4 +1,5 @@
 import type { DateTime } from "model/time";
+import type { NewLeafType } from "./reminder-open-target";
 
 /**
  * The actions a user can take on a displayed reminder, bundled together so
@@ -10,7 +11,11 @@ export interface ReminderActions {
   remindMeLater(time: DateTime): void;
   done(): void;
   mute(): void;
-  openFile(): void;
+  /**
+   * `requested` is where the click asked to open the note
+   * (`Keymap.isModEvent()`); omitted when there is no modifier to read.
+   */
+  openFile(requested?: NewLeafType | boolean): void;
   pauseAll(): void;
   muteAll(): void;
 }

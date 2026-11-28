@@ -3,7 +3,7 @@
   import ReminderListByDate from "./ReminderListByDate.svelte";
 
   export let groups: Array<GroupedReminder>;
-  export let onOpenReminder: (reminder: Reminder) => void;
+  export let onOpenReminder: (reminder: Reminder, evt: MouseEvent) => void;
   export let generateLink: (reminder: Reminder) => string;
 </script>
 

@@ -12,7 +12,7 @@ class ReminderListItemView extends ItemView {
   constructor(
     private plugin: ReminderPlugin,
     leaf: WorkspaceLeaf,
-    private onOpenReminder: (reminder: Reminder) => void,
+    private onOpenReminder: (reminder: Reminder, evt: MouseEvent) => void,
   ) {
     super(leaf);
   }
@@ -91,7 +91,7 @@ export class ReminderListItemViewProxy {
 
   constructor(
     private plugin: ReminderPlugin,
-    private onOpenReminder: (reminder: Reminder) => void,
+    private onOpenReminder: (reminder: Reminder, evt: MouseEvent) => void,
   ) {
     // Automatically reflect display format changes in the Reminder List UI
     const formats = [

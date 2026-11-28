@@ -56,6 +56,12 @@ Multiple toasts stack when several reminders fire close together. The [keyboard 
 
 Because toasts don't take focus, they appear immediately even while you're typing — the [Edit Detection Time](/setting/#edit-detection-time) deferral only applies to the modal style.
 
+### Opening the note in a new tab
+
+The file name opens the note in the current tab. Hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) while clicking it to open the note in a new tab instead, so that opening several reminders in a row doesn't replace the one you opened before. The <kbd>Alt</kbd>+<kbd>O</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> shortcut opens the note in the current tab.
+
+To always open a new tab, turn on [Always open notes in a new tab](/setting/#always-open-notes-in-a-new-tab). This also applies to the shortcut and to clicking a [system notification](#system-notification), which has no modifier key to read. A tab that already shows the note is reused in every case.
+
 ## System notification
 
 Instead of built-in notification, a system notification is also available by [setting](/setting/#use-system-notification).
