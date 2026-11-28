@@ -74,10 +74,18 @@ describe("findTypedTriggers", (): void => {
     expect(r.positions("(@")).toEqual([]);
   });
 
-  test("ignores a deletion that leaves the trigger before the cursor", (): void => {
+  test("ignores a deletion, whose user event is not input", (): void => {
     const r = apply(line + " (@x", {
       changes: { from: line.length + 3, to: line.length + 4 },
       userEvent: "delete.backward",
+    });
+    expect(r.positions("(@")).toEqual([]);
+  });
+
+  test("ignores an input change that only deletes and leaves the trigger before the cursor", (): void => {
+    const r = apply(line + " (@x", {
+      changes: { from: line.length + 3, to: line.length + 4 },
+      userEvent: "input",
     });
     expect(r.positions("(@")).toEqual([]);
   });
