@@ -3,7 +3,7 @@
 You can [set reminders](/guide/set-reminders.html) by putting `(@YYYY-MM-DD HH:mm)` to the TODO list.
 
 ```markdown
-- [ ] Task 1 (@2021-09-15 20:40)
+- [ ] Submit the quarterly report (@2026-11-29 17:00)
 ```
 
 Reminders set for all files can be viewed in a [list view](/guide/list-reminders.md).

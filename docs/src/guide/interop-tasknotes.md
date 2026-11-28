@@ -55,7 +55,7 @@ Where TaskNotes' values come from, in this order:
 
 With a renamed reminders property, handled reminders are recorded under that name: `alerts` gets `alerts-done`.
 
-## What Done and Remind me later write
+## What Done and Snooze write
 
 TaskNotes owns the `reminders` list, so this plugin changes as little of it as it can.
 
@@ -75,7 +75,7 @@ reminders-done:
 
 The record holds the time the reminder was shown for. When you move the task's due date in TaskNotes, the reminder's time changes, the record no longer matches, and you are reminded again at the new time.
 
-**Remind me later** records the reminder the same way and adds one reminder of its own to the list, at the time you chose:
+**Snooze** records the reminder the same way and adds one reminder of its own to the list, at the time you chose:
 
 ```markdown
 ---
