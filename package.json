@@ -53,6 +53,13 @@
     "rrule": "^2.8.1",
     "svelte": "^5.57.3"
   },
+  "overrides": {
+    "moment": "$moment",
+    "@microsoft/eslint-plugin-sdl": {
+      "eslint-plugin-n": "17.24.0"
+    },
+    "test-exclude": "^8.0.0"
+  },
   "engines": {
     "node": ">=22.0.0"
   },
