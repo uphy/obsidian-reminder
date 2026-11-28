@@ -155,7 +155,7 @@ fi
   echo ""
   echo "If this change is user-facing (new/changed settings, reminder syntax, UI"
   echo "behavior, notification behavior), update the VitePress docs before finishing:"
-  echo "  - Settings reference: docs/src/setting/README.md"
+  echo "  - Settings reference: docs/src/setting/index.md"
   echo "  - Guides: docs/src/guide/*.md"
   echo ""
   echo "If this change is genuinely internal (refactor, CI, types, tests), briefly"
