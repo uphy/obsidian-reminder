@@ -19,19 +19,19 @@ When you click the file name(in the above example, `Errands.md`), the reminder w
 Muted reminders will be in the reminder list's [Overdue section](/guide/list-reminders.html#overdue-reminders).
 :::
 
-If you click `Mark as Done`, your reminder TODO item will be checked and it will not be shown in the future.
+If you click `Done`, your reminder TODO item will be checked and it will not be shown in the future.
 
-If you click `Remind Me Later`, you can choose how long you want to postpone the task.
+If you open `Snooze`, you can choose how long you want to postpone the task.
 
 <img :src="$withBase('/images/notification-builtin-remind-me-later.png')" width="400px">
 
 The date and time in the markdown will be updated according to your choice.
 
-The `Remind Me Later`'s option is customizable with [Remind Me Later](/setting/#remind-me-later) setting.
+The `Snooze` options are customizable with the [Remind me later](/setting/#remind-me-later) setting.
 
 ### Note reminders
 
-A [note reminder](/guide/note-reminders.html) is shown in the same popup. Under the title, it also shows its time, and the property it comes from when you read more than one property (for example `follow-up · 2026-11-20`). `Mark as Done` and `Remind Me Later` write to the note's properties instead of a task line; see [What Done and Remind me later do](/guide/note-reminders.html#what-done-and-remind-me-later-do).
+A [note reminder](/guide/note-reminders.html) is shown in the same popup. Under the title, it also shows its time, and the property it comes from when you read more than one property (for example `follow-up · 2026-11-20`). `Done` and `Snooze` write to the note's properties instead of a task line; see [What Done and Snooze do](/guide/note-reminders.html#what-done-and-snooze-do).
 
 ### Keyboard shortcuts
 
@@ -39,12 +39,12 @@ Because the popup can appear at any time while you're doing something else, it n
 
 Instead, the popup supports Alt (Option on macOS) or Ctrl mnemonic shortcuts, which can't fire by accident since they require holding a modifier key:
 
-| Shortcut                                                   | Action                                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| <kbd>Alt</kbd>+<kbd>D</kbd> / <kbd>Ctrl</kbd>+<kbd>D</kbd> | Mark as done                                                                               |
-| <kbd>Alt</kbd>+<kbd>M</kbd> / <kbd>Ctrl</kbd>+<kbd>M</kbd> | Mute                                                                                       |
-| <kbd>Alt</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd> | Focus the `Remind Me Later` (snooze) dropdown, then use the arrow keys to choose an option |
-| <kbd>Alt</kbd>+<kbd>O</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> | Open the note                                                                              |
+| Shortcut                                                   | Action                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| <kbd>Alt</kbd>+<kbd>D</kbd> / <kbd>Ctrl</kbd>+<kbd>D</kbd> | Done                                                                     |
+| <kbd>Alt</kbd>+<kbd>M</kbd> / <kbd>Ctrl</kbd>+<kbd>M</kbd> | Mute                                                                     |
+| <kbd>Alt</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd> | Focus the `Snooze` dropdown, then use the arrow keys to choose an option |
+| <kbd>Alt</kbd>+<kbd>O</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> | Open the note                                                            |
 
 If another app on your system already captures the Option/Alt combination (window managers, launchers), use the Ctrl variant instead.
 
@@ -77,7 +77,7 @@ If you use the same vault on multiple devices (for example with Obsidian Sync), 
 
 ### Showing the popup together with the system notification
 
-If you'd rather not lose the popup's actions, enable [Show popup together with system notification](/setting/#show-popup-together-with-system-notification) alongside `Use system notification`. The built-in reminder popup is then shown at the same time as the system notification, and the popup becomes the surface that handles the reminder actions (mark as done/remind me later/mute/open note). The system notification acts as an alert only: clicking it just closes it, or opens the note directly when [Open note on reminder click](/setting/#open-note-on-reminder-click) is enabled.
+If you'd rather not lose the popup's actions, enable [Show popup together with system notification](/setting/#show-popup-together-with-system-notification) alongside `Use system notification`. The built-in reminder popup is then shown at the same time as the system notification, and the popup becomes the surface that handles the reminder actions (Done/Snooze/Mute/open note). The system notification acts as an alert only: clicking it just closes it, or opens the note directly when [Open note on reminder click](/setting/#open-note-on-reminder-click) is enabled.
 
 ## Mute notification
 
@@ -111,7 +111,7 @@ Unlike the [Enable reminder notifications](/setting/#enable-reminder-notificatio
 
 You can start it from either place:
 
-- Run `Pause notifications` from the command palette. It opens a duration chooser with the same options as the [Remind Me Later](/setting/#remind-me-later) setting.
+- Run `Pause notifications` from the command palette. It opens a duration chooser with the same options as the [Remind me later](/setting/#remind-me-later) setting.
 - Click `Pause all notifications…` at the bottom of a notification popup. This closes the popup (without [muting](#mute-notification) that reminder) and opens the same duration chooser.
 
 While paused:

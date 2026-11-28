@@ -143,7 +143,7 @@ than scheduled date). To make a task remind on its scheduled date instead
 of its due date, set an explicit ⏰ equal to the scheduled date.
 :::
 
-Snoozing ("remind me later") always writes ⏰ and never overwrites
+Snoozing ("Snooze") always writes ⏰ and never overwrites
 📅/⏳/🛫, so the due/scheduled/start date on the line is preserved even
 after you snooze a fallback-triggered reminder.
 

@@ -36,12 +36,12 @@ These are the values Obsidian writes for the "Date" and "Date & time" property t
 
 ### Managed and read-only properties
 
-|                                              | Read only (default)                   | Managed                                                      |
-| -------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
-| Who writes the date                          | You, a Bases table, or another plugin | You, or the [reminder dialog](#set-a-reminder-from-a-dialog) |
-| Notifications, **Done**, **Remind me later** | Yes                                   | Yes                                                          |
-| Dialog, header bell                          | No                                    | Yes                                                          |
-| Title from `<property>-title`                | No                                    | Yes                                                          |
+|                                     | Read only (default)                   | Managed                                                      |
+| ----------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
+| Who writes the date                 | You, a Bases table, or another plugin | You, or the [reminder dialog](#set-a-reminder-from-a-dialog) |
+| Notifications, **Done**, **Snooze** | Yes                                   | Yes                                                          |
+| Dialog, header bell                 | No                                    | Yes                                                          |
+| Title from `<property>-title`       | No                                    | Yes                                                          |
 
 Leave a property read-only when something else owns its value: a follow-up column you edit in a table, or a date another plugin maintains. The plugin never creates or removes such a value.
 
@@ -58,7 +58,7 @@ Things to know:
 - A date before the cut-off is never shown, even if you type it today.
 - If you remove a property and add it again, the cut-off is decided again that day. Reminders that were overdue and not yet done are hidden until you move the date back.
 
-## What Done and Remind me later do
+## What Done and Snooze do
 
 Both write to the note's properties and nowhere else, so a reminder you handled stays handled on every device that syncs the note.
 
@@ -88,16 +88,16 @@ To be reminded again about the **same** date, delete `<property>-done` in the no
 If your vault already uses a property named `<property>-done` for something else (a checkbox column, for example), **Done** cannot record anything there: it shows a notice and leaves the note alone. The property's block in the settings warns you when it finds such values. Use a different property name for the reminder, or rename your column.
 :::
 
-### Remind me later
+### Snooze
 
-**Remind me later** moves the date, as you would by hand. The value keeps its type: a date stays a date, and a date and time stays a date and time.
+**Snooze** moves the date, as you would by hand. The value keeps its type: a date stays a date, and a date and time stays a date and time.
 
 - For a date without a time, only the options that move by whole days are offered (**Tomorrow**, **Next week**, and so on). "In 30 minutes" cannot be written into a date.
 - For a date and time, a whole-day option moves the reminder to that day at the [Reminder time](/setting/#reminder-time).
 
 ### When the note changes under an open notification
 
-If the date in the note is no longer the one a notification was shown for (another plugin moved it, or you handled it on another device), **Done** and **Remind me later** on that notification write nothing.
+If the date in the note is no longer the one a notification was shown for (another plugin moved it, or you handled it on another device), **Done** and **Snooze** on that notification write nothing.
 
 ## Set a reminder from a dialog
 
@@ -179,7 +179,7 @@ Any plugin that keeps a date in a property can drive a reminder. For example, th
 2. On the review date you are notified about the note.
 3. Review the note in Spaced Repetition. It writes the next date into `sr-due`, and the note reminds you again on that date.
 
-**Done** only records `sr-due-done`; it never touches `sr-due`. **Remind me later** changes `sr-due` itself, which Spaced Repetition treats like any other due date.
+**Done** only records `sr-due-done`; it never touches `sr-due`. **Snooze** changes `sr-due` itself, which Spaced Repetition treats like any other due date.
 
 Notes that were already overdue when you added the property are hidden by [Ignore dates before](#past-dates). Move that date back if you want them too.
 
@@ -208,7 +208,7 @@ reminder-done: 2026-11-20T09:00:00
 ---
 ```
 
-- **Remind me later** postpones one occurrence only. The plugin notes the postponed occurrence in `reminder-occurrence` until you press **Done**, so a monthly reminder snoozed from the 20th to the 21st comes back on the 20th of next month. Changing the date yourself (in the dialog, the properties panel or Bases) is different: the series continues from the date you chose.
+- **Snooze** postpones one occurrence only. The plugin notes the postponed occurrence in `reminder-occurrence` until you press **Done**, so a monthly reminder snoozed from the 20th to the 21st comes back on the 20th of next month. Changing the date yourself (in the dialog, the properties panel or Bases) is different: the series continues from the date you chose.
 - Occurrences that are already in the past when you press **Done** are skipped, as for a repeating task line.
 - When the rule has an end (`until ...`) and no occurrence is left, **Done** just completes the reminder.
 - A rule the plugin can't read is flagged in the dialog. If such a rule is in the note anyway, **Done** completes the reminder and a notice tells you it will not repeat.
@@ -216,7 +216,7 @@ reminder-done: 2026-11-20T09:00:00
 
 ## Good to know
 
-- **Writing reformats the note's properties.** **Done**, **Remind me later** and the dialog change properties through Obsidian, exactly as editing a property in the properties panel does. Obsidian rewrites the whole block when it does that: YAML comments are dropped and quoting and list style are normalized.
+- **Writing reformats the note's properties.** **Done**, **Snooze** and the dialog change properties through Obsidian, exactly as editing a property in the properties panel does. Obsidian rewrites the whole block when it does that: YAML comments are dropped and quoting and list style are normalized.
 - **Excluded notes are not read.** Notes under [Excluded files/folders](/setting/#excluded-files-folders) have no note reminders, and the command is unavailable there.
 - **Half-typed properties.** While a note's properties are not valid YAML (for instance, in the middle of an edit in source mode), the note has no note reminders. They come back when it is valid again.
 - **Several devices.** The list of properties and their cut-off dates are plugin settings. Devices that should show the same reminders need the same settings, as with the other settings that decide what is read. This matters most with [ntfy](/setting/#ntfy): a device with different settings can remove notifications another device scheduled.

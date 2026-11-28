@@ -42,12 +42,12 @@ You can make a reminder recur by appending `🔁` and a recurrence rule inside t
 
 The recurrence rule uses the same natural-language vocabulary as the [Tasks plugin format](/guide/interop-tasks.html) (`every day`, `every 2 weeks`, `every month on the 1st`, `every day until 2026-12-31`, `every day for 3 times`, …).
 
-When a recurring reminder is completed (via the [notification's "Mark as Done"](/guide/notification.html) button, or the `Toggle checklist status` command/hotkey), a new unchecked TODO line for the next occurrence is inserted above the completed line, and the recurrence rule is carried over to it.
+When a recurring reminder is completed (via the [notification's "Done"](/guide/notification.html) button, or the `Toggle checklist status` command/hotkey), a new unchecked TODO line for the next occurrence is inserted above the completed line, and the recurrence rule is carried over to it.
 
 The next occurrence keeps the original weekday or day of the month from the current reminder date. Append `when done` to the rule (e.g. `🔁every week when done`) to compute the next occurrence from the completion date instead.
 
 ::: tip
-Snoozing ("Remind me later") re-anchors the series: the next occurrence after completion is computed from the snoozed time, not the original one.
+Snoozing ("Snooze") re-anchors the series: the next occurrence after completion is computed from the snoozed time, not the original one.
 :::
 
 ::: warning
@@ -163,7 +163,7 @@ You can assign one from `Obsidian > Settings > Hotkeys > Reminder: Toggle checkl
 
 **From reminder notification**
 
-You can `Mark as Done` from [reminder notification](/guide/notification.html).
+You can click `Done` on the [reminder notification](/guide/notification.html).
 
 ## Link dates to daily notes
 

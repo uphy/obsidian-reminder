@@ -32,8 +32,8 @@ Reminder will be [notified](https://uphy.github.io/obsidian-reminder/guide/notif
 
 <img src="https://raw.githubusercontent.com/uphy/obsidian-reminder/main/images/reminder-notification1.png" width="600" />
 
-If you click `Mark as Done`, your check list item will be checked.
-Alternatively, you can postpone the reminder by selecting `Remind Me Later`.
+If you click `Done`, your check list item will be checked.
+Alternatively, you can postpone the reminder by choosing an option from `Snooze`.
 
 <img src="https://raw.githubusercontent.com/uphy/obsidian-reminder/main/images/reminder-notification2.png" width="600" />
 
@@ -48,7 +48,7 @@ follow-up: 2026-11-20
 ---
 ```
 
-List the properties to read in the settings. This works with a date column in an Obsidian Bases table and with dates other plugins keep in properties. `Mark as Done` records the handled date in `follow-up-done` and leaves your date alone, so writing the next date reminds you again.
+List the properties to read in the settings. This works with a date column in an Obsidian Bases table and with dates other plugins keep in properties. `Done` records the handled date in `follow-up-done` and leaves your date alone, so writing the next date reminds you again.
 
 #### Interoperability with other plugins
 

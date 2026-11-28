@@ -23,7 +23,7 @@ Step of time for reminder time.
 
 ### Remind me later
 
-You can change option which will be shown when you click `Remind Me Later` button in the [notification](/guide/notification.html).
+You can change the options shown in the `Snooze` dropdown of the [notification](/guide/notification.html) popup, and as buttons on the system notification.
 
 - Type: `string`
 - Format: Line-separated following options
@@ -108,7 +108,7 @@ Only takes effect while [Use system notification](#use-system-notification) is e
 
 - Type: `boolean`
 - Values:
-  - ON: Both surfaces are shown at once. The popup handles the reminder actions (mark as done/remind me later/mute/open note); the system notification acts as an alert only, so clicking it just closes it, or opens the note when [Open note on reminder click](#open-note-on-reminder-click) is enabled.
+  - ON: Both surfaces are shown at once. The popup handles the reminder actions (Done/Snooze/Mute/open note); the system notification acts as an alert only, so clicking it just closes it, or opens the note when [Open note on reminder click](#open-note-on-reminder-click) is enabled.
   - OFF: Only the system notification is shown, and it handles the reminder actions itself.
 - Default: OFF
 
@@ -361,7 +361,7 @@ Type a property name and click `Add`. Each property then has its own block: its 
 
 - `Managed`
   - ON: The [reminder dialog](/guide/note-reminders.html#set-a-reminder-from-a-dialog) may create, edit and remove the value, the note header shows a bell while a reminder is waiting, and `<property>-title` sets the reminder's title.
-  - OFF: The value is only read. `Done` records the handled date in `<property>-done`, and `Remind me later` moves the date. The value is never created or removed.
+  - OFF: The value is only read. `Done` records the handled date in `<property>-done`, and `Snooze` moves the date. The value is never created or removed.
   - Default: OFF
 - `Ignore dates before`: A date. Values dated earlier are not read. Empty by default. When the property already has past dates in the vault at the moment you add it, it is set to that day, so that they do not all notify at once. The line shows how many values are currently ignored.
 - The trash button removes the property from the list. Notes are not changed.
@@ -382,7 +382,7 @@ Changing this setting rescans the vault.
 
 Shows the reminders the [TaskNotes plugin](/guide/interop-tasknotes.html) keeps in its task notes.
 
-- ON: A reminder in the `reminders` property of a task note is shown at its time. `Done` records it in `reminders-done`; `Remind me later` also adds one reminder to the list.
+- ON: A reminder in the `reminders` property of a task note is shown at its time. `Done` records it in `reminders-done`; `Snooze` also adds one reminder to the list.
 - OFF: Task notes are not read.
 - Default: OFF
 
