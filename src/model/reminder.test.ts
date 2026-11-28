@@ -93,8 +93,29 @@ describe("groupReminders()", (): void => {
     return Reminder.ofLine("file.md", "title", time, 0, false);
   }
 
-  // `groupReminders` calls `DateTime.now()` internally, so test reminders
-  // are constructed relative to the real current time.
+  // `groupReminders` calls `DateTime.now()` internally. The clock is pinned
+  // to local noon so "an hour ago" and "a minute from now" stay on the same
+  // calendar day; tests about the day boundary set their own time.
+  function setNow(
+    year: number,
+    month: number,
+    day: number,
+    hour: number,
+    minute: number,
+    second: number = 0,
+  ): void {
+    jest.setSystemTime(new Date(year, month - 1, day, hour, minute, second));
+  }
+
+  beforeEach((): void => {
+    jest.useFakeTimers();
+    setNow(2026, 11, 29, 12, 0);
+  });
+
+  afterEach((): void => {
+    jest.useRealTimers();
+  });
+
   function groupOf(
     groups: Array<GroupedReminder>,
     reminder: Reminder,
@@ -186,9 +207,40 @@ describe("groupReminders()", (): void => {
 
     const group = groupOf(groups, reminder);
     expect(group?.name).toBe("Overdue");
-    // NOTE: like other tests in this suite, this could flake if run exactly
-    // at a day boundary between the reminder's construction and this call.
     expect(group?.timeToString(reminder.time)).toBe(time.format("HH:mm"));
+  });
+
+  test("Overdue timeToString() shows the date for a reminder an hour ago that fell on the previous day", (): void => {
+    setNow(2026, 11, 29, 0, 30);
+    const reminder = makeReminder(DateTime.parse("2026-11-28 23:30"));
+
+    const groups = groupReminders([reminder], reminderTime, format);
+
+    const group = groupOf(groups, reminder);
+    expect(group?.name).toBe("Overdue");
+    expect(group?.timeToString(reminder.time)).toBe("11/28");
+  });
+
+  test("a reminder a minute after midnight is grouped as Tomorrow, not Today", (): void => {
+    setNow(2026, 11, 29, 23, 59, 30);
+    const reminder = makeReminder(DateTime.parse("2026-11-30 00:00"));
+
+    const groups = groupReminders([reminder], reminderTime, format);
+
+    const group = groupOf(groups, reminder);
+    expect(group?.name).toBe("Tomorrow");
+    expect(group?.isOverdue).toBe(false);
+  });
+
+  test("a date-only reminder for today is overdue once the default reminder time has passed", (): void => {
+    setNow(2026, 11, 29, 9, 0, 30);
+    const reminder = makeReminder(DateTime.parse("2026-11-29"));
+
+    const groups = groupReminders([reminder], Time.parse("09:00"), format);
+
+    const group = groupOf(groups, reminder);
+    expect(group?.name).toBe("Overdue");
+    expect(group?.isOverdue).toBe(true);
   });
 });
 
