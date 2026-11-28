@@ -18,7 +18,7 @@ Prefer mise tasks (they just wrap npm scripts under the hood).
 | `mise run main:test` | `npm run test` (`jest`) | Run the full test suite |
 | `mise run main:lint:fix` | `npm run lint:fix` | eslint --fix + tsc --noEmit + svelte-check |
 | `mise run pre-commit` | `main:lint:fix` → `main:test` | Pre-commit checks |
-| `mise run docs` | `npm run dev` in `docs/` | Run the documentation site (VuePress) locally |
+| `mise run docs` | `npm run dev` in `docs/` | Run the documentation site (VitePress) locally |
 
 `esbuild.config.mjs` uses esbuild's context API: with no arguments it runs a development build once and exits, with `watch` the process stays resident and automatically rebuilds on every file change, and with `production` it runs a production-equivalent build (minified, no sourcemap) once and exits.
 

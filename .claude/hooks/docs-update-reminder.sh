@@ -154,7 +154,7 @@ fi
   echo "Docs reminder: this change set touches src/ but nothing under docs/src/."
   echo ""
   echo "If this change is user-facing (new/changed settings, reminder syntax, UI"
-  echo "behavior, notification behavior), update the VuePress docs before finishing:"
+  echo "behavior, notification behavior), update the VitePress docs before finishing:"
   echo "  - Settings reference: docs/src/setting/README.md"
   echo "  - Guides: docs/src/guide/*.md"
   echo ""
