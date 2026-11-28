@@ -9,10 +9,12 @@
 You can [set reminders](https://uphy.github.io/obsidian-reminder/guide/set-reminders.html) for TODO list items with the following format.
 
 ```markdown
-- [ ] This is a sample task with reminder (@2021-08-14)
-- [ ] Also you can specify time (@2021-08-14 09:37)
-- [x] You will not be notified about the reminders you have already checked. (@2021-08-14)
+- [ ] Book a haircut (@2026-12-03)
+- [ ] Submit the quarterly report (@2026-11-29 17:00)
+- [x] Pay the electricity bill (@2026-11-27)
 ```
+
+The time is optional. You will not be notified about the reminders you have already checked.
 
 <img src="https://raw.githubusercontent.com/uphy/obsidian-reminder/main/images/input-reminder-time.gif" width="600" />
 

@@ -13,7 +13,7 @@ Built-in notification looks like the following:
 
 <img :src="$withBase('/images/notification-builtin.png')" width="400px">
 
-When you click the file name(in the above example, `TODO.md`), the reminder will be [muted](#mute-notification) once, and the file will be opened.
+When you click the file name(in the above example, `Errands.md`), the reminder will be [muted](#mute-notification) once, and the file will be opened.
 
 :::tip
 Muted reminders will be in the reminder list's [Overdue section](/guide/list-reminders.html#overdue-reminders).
