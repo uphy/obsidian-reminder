@@ -571,6 +571,25 @@ async function testModify({
   expect(doc.toMarkdown()).toBe(expectedMarkdown);
 }
 
+describe("TasksPluginFormat - numbered list tasks (#258)", (): void => {
+  test("parse()", (): void => {
+    const spans = parseLine("1. [ ] Task 📅 2025-10-10");
+    expect(spans).toHaveLength(1);
+    expect(spans[0]!.reminder.time.toString()).toBe("2025-10-10");
+    expect(spans[0]!.reminder.title).toBe("Task");
+    expect(parseLine("2) [ ] Task 📅 2025-10-10")).toHaveLength(1);
+  });
+  test("modify() - the next occurrence keeps the marker", async () => {
+    await testModify({
+      now: "2021-09-13",
+      customEmoji: false,
+      inputMarkdown: "1. [ ] Task 🔁 every day 📅 2021-09-12",
+      expectedMarkdown: `1. [ ] Task 🔁 every day 📅 2021-09-14
+1. [x] Task 🔁 every day 📅 2021-09-12 ✅ 2021-09-13`,
+    });
+  });
+});
+
 describe("the date must be the head of the token", (): void => {
   const opts = { customEmoji: true, dueDateFallback: true };
 

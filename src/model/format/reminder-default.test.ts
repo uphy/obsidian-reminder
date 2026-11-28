@@ -55,6 +55,42 @@ describe("DefaultReminderFormat", (): void => {
       },
     });
   });
+  test("parse - numbered list task (#258)", (): void => {
+    for (const marker of ["1.", "2)", "10."]) {
+      util.testParse({
+        inputMarkdown: `${marker} [ ] Task1 (@2021-09-14 10:00)`,
+        expectedTime: "2021-09-14 10:00",
+        expectedTitle: "Task1",
+        expectedSpan: {
+          start: marker.length + 11,
+          end: marker.length + 11 + 19,
+        },
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.linkDatesToDailyNotes,
+            false,
+          );
+        },
+      });
+    }
+  });
+  test("appendReminder() - numbered list task (#258)", (): void => {
+    const format = new DefaultReminderFormat();
+    const config = new ReminderFormatConfig();
+    config.setParameterValue(
+      ReminderFormatParameterKey.linkDatesToDailyNotes,
+      false,
+    );
+    format.setConfig(config);
+    const time = new DateTime(moment("2021-09-14 10:00"), true);
+    // Same insertion as on a bullet task, shifted by the longer marker.
+    const onBullet = format.appendReminder("- [ ] Task1", time)!;
+    const onNumbered = format.appendReminder("10. [ ] Task1", time)!;
+    expect(onNumbered).toEqual({
+      insertedLine: "10." + onBullet.insertedLine.substring(1),
+      caretPosition: onBullet.caretPosition + 2,
+    });
+  });
   test("parse - link dates to daily notes", (): void => {
     util.testParse({
       inputMarkdown: "- [ ] Task1 (@[[2021-09-14]] 10:00)",
@@ -315,6 +351,21 @@ describe("DefaultReminderFormat", (): void => {
         },
         expectedMarkdown: `- [ ] Task (@2021-09-14 🔁every day)
 - [x] Task (@2021-09-12 🔁every day)`,
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.now,
+            new DateTime(moment("2021-09-13"), true),
+          );
+        },
+      });
+    });
+
+    test("numbered list task: the next occurrence keeps the marker (#258)", async () => {
+      await util.testModify({
+        inputMarkdown: "1. [ ] Task (@2021-09-12 🔁every day)",
+        edit: { checked: true },
+        expectedMarkdown: `1. [ ] Task (@2021-09-14 🔁every day)
+1. [x] Task (@2021-09-12 🔁every day)`,
         configFunc: (config) => {
           config.setParameterValue(
             ReminderFormatParameterKey.now,
