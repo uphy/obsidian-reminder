@@ -7,7 +7,10 @@
   import { listOrigin } from "./reminder-origin";
 
   export let reminders: Array<Reminder>;
-  export let onOpenReminder: (reminder: Reminder) => void = () => {};
+  export let onOpenReminder: (
+    reminder: Reminder,
+    evt: MouseEvent,
+  ) => void = () => {};
   export let timeToString = (time: DateTime) => time.format("HH:mm");
   export let generateLink: (reminder: Reminder) => string = () => "";
 
@@ -35,8 +38,8 @@
           on:dragstart={(e) => {
             e.dataTransfer?.setData("text/plain", generateLink(reminder));
           }}
-          on:click={() => {
-            onOpenReminder(reminder);
+          on:click={(evt) => {
+            onOpenReminder(reminder, evt);
           }}
         >
           <span class="reminder-time">

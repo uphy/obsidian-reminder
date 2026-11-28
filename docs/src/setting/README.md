@@ -75,6 +75,18 @@ Open the note directly instead of showing the reminder popup when you click a re
   - OFF: Clicking an overdue/muted reminder shows the [reminder popup](/guide/notification.html) again. Clicking a system notification shows the builtin notification in Obsidian.
 - Default: OFF
 
+### Always open notes in a new tab
+
+Open a reminder's note in a new tab instead of replacing the note in the current tab.
+
+- Type: `boolean`
+- Values:
+  - ON: Opening a note from the [reminder list](/guide/list-reminders.html#opening-a-reminder-in-a-new-tab), the [reminder popup](/guide/notification.html#opening-the-note-in-a-new-tab), or a system notification opens it in a new tab.
+  - OFF: The note replaces the one in the current tab. <kbd>Ctrl</kbd>-click (<kbd>Cmd</kbd>-click on macOS) in the reminder list or on the popup's file name still opens a new tab.
+- Default: OFF
+
+Either way, if a tab already shows the note, that tab is reused.
+
 ### Use system notification
 
 Use system notification instead of builtin notification.

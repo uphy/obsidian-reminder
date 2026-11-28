@@ -10,7 +10,9 @@
   export let reminder: Reminder;
   export let onRemindMeLater: (time: DateTime) => void;
   export let onDone: () => void;
-  export let onOpenFile: () => void;
+  // Gets the click when the file name is clicked, so Ctrl/Cmd-click can open
+  // a new tab; called without one from the Alt+O / Ctrl+O shortcut.
+  export let onOpenFile: (evt?: MouseEvent) => void;
   export let onMute: () => void;
   export let onPauseAllNotifications: () => void;
   export let onMuteAll: () => void;

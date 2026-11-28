@@ -15,6 +15,7 @@ import { DateTime } from "model/time";
 import {
   App,
   Editor,
+  Keymap,
   MarkdownView,
   Notice,
   Platform,
@@ -38,6 +39,8 @@ import {
   openNoteReminderModal,
 } from "./note-reminder-modal";
 import { OverdueStatusBar } from "./overdue-status-bar";
+import { chooseReminderOpenTarget } from "./reminder-open-target";
+import type { NewLeafType } from "./reminder-open-target";
 import { ReminderListItemViewProxy } from "./reminder-list";
 import { AutoComplete } from "./autocomplete";
 import type { AutoCompletableEditor } from "./autocomplete";
@@ -67,7 +70,7 @@ export class ReminderPluginUI {
     this.viewProxy = new ReminderListItemViewProxy(
       this.plugin,
       // On select a reminder in the list
-      (reminder) => {
+      (reminder, evt) => {
         if (
           !this.plugin.settings.openNoteOnReminderClick.value &&
           reminder.muteNotification
@@ -76,7 +79,7 @@ export class ReminderPluginUI {
           return;
         }
         // Callback is synchronous; opening the file is fire-and-forget here.
-        void this.openReminderFile(reminder);
+        void this.openReminderFile(reminder, Keymap.isModEvent(evt));
       },
     );
     this.autoComplete = new AutoComplete(
@@ -302,7 +305,14 @@ export class ReminderPluginUI {
       .forEach((leaf) => leaf.detach());
   }
 
-  private async openReminderFile(reminder: Reminder) {
+  /**
+   * `requested` is where the user asked to open the note
+   * (`Keymap.isModEvent()` of the click); see `chooseReminderOpenTarget()`.
+   */
+  private async openReminderFile(
+    reminder: Reminder,
+    requested: NewLeafType | boolean = false,
+  ) {
     const workspace = this.plugin.app.workspace;
 
     console.debug("Open reminder: ", reminder);
@@ -316,7 +326,7 @@ export class ReminderPluginUI {
     // new tab whenever the current one is pinned, even if that pinned tab
     // shows this very file (#383). The path is read from the view state
     // rather than `leaf.view` so deferred (not yet loaded) tabs match too.
-    let leaf = findLeafShowingFile(
+    const existingLeaf = findLeafShowingFile(
       file.path,
       workspace.getMostRecentLeaf(),
       workspace.getLeavesOfType("markdown"),
@@ -325,12 +335,19 @@ export class ReminderPluginUI {
         return typeof path === "string" ? path : undefined;
       },
     );
-    if (leaf != null) {
+    const target = chooseReminderOpenTarget(
+      existingLeaf,
+      requested,
+      this.plugin.settings.alwaysOpenInNewTab.value,
+    );
+    let leaf: WorkspaceLeaf;
+    if (target.kind === "existing") {
+      leaf = target.leaf;
       await workspace.revealLeaf(leaf);
       workspace.setActiveLeaf(leaf, { focus: true });
     } else {
       // Open the reminder file and jump to the reminder's line.
-      leaf = workspace.getLeaf(false);
+      leaf = workspace.getLeaf(target.newLeaf);
       await leaf.openFile(file);
     }
     if (!(leaf.view instanceof MarkdownView)) {
@@ -429,10 +446,10 @@ export class ReminderPluginUI {
         this.reload(true);
         void this.plugin.data.save(true);
       },
-      openFile: () => {
+      openFile: (requested) => {
         console.debug("Open");
         // Callback is synchronous; opening the file is fire-and-forget here.
-        void this.openReminderFile(reminder);
+        void this.openReminderFile(reminder, requested);
       },
       pauseAll: () => {
         console.debug("Pause all notifications");

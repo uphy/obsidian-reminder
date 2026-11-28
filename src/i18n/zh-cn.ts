@@ -49,6 +49,9 @@ export const zhCN: Record<string, string> = {
   "Open note on reminder click": "点击提醒时打开笔记",
   "When clicking a reminder in the reminder list or a system notification, open the note directly instead of showing the reminder popup.":
     "点击提醒列表中的提醒或系统通知时，直接打开笔记，而不是显示提醒弹窗。",
+  "Always open notes in a new tab": "始终在新标签页中打开笔记",
+  "When opening a reminder's note from the reminder list, the reminder popup, or a system notification, open it in a new tab instead of replacing the current one. A tab already showing the note is reused. Ctrl/Cmd-click opens a new tab even when this is off.":
+    "从提醒列表、提醒弹窗或系统通知打开笔记时，在新标签页中打开，而不是替换当前标签页。如果已有标签页显示该笔记，则切换到该标签页。即使关闭此选项，按住 Ctrl/Cmd 点击也会在新标签页中打开。",
   "Use system notification": "使用系统通知",
   "Use system notification for reminder notifications": "使用系统通知发送提醒",
   "Show popup together with system notification": "同时显示弹窗和系统通知",

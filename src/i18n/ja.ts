@@ -54,6 +54,9 @@ export const ja: Record<string, string> = {
   "Open note on reminder click": "リマインダーのクリックでノートを開く",
   "When clicking a reminder in the reminder list or a system notification, open the note directly instead of showing the reminder popup.":
     "リマインダー一覧のリマインダーやシステム通知をクリックしたとき、リマインダーのポップアップを出さずにノートを直接開きます。",
+  "Always open notes in a new tab": "ノートをいつも新しいタブで開く",
+  "When opening a reminder's note from the reminder list, the reminder popup, or a system notification, open it in a new tab instead of replacing the current one. A tab already showing the note is reused. Ctrl/Cmd-click opens a new tab even when this is off.":
+    "リマインダー一覧・リマインダーのポップアップ・システム通知からノートを開くとき、今のタブを置き換えずに新しいタブで開きます。そのノートを開いているタブがあれば、そのタブに移ります。オフでも Ctrl/Cmd を押しながらクリックすると新しいタブで開きます。",
   "Use system notification": "システム通知を使う",
   "Use system notification for reminder notifications":
     "リマインダーの通知に OS のシステム通知を使います",

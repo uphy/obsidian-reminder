@@ -1,5 +1,6 @@
 import type { Reminder } from "model/reminder";
 import type { DateTime, Later } from "model/time";
+import { Keymap } from "obsidian";
 import ReminderView from "ui/Reminder.svelte";
 import type { ReminderActions } from "./reminder-actions";
 
@@ -43,11 +44,11 @@ export class ReminderToastManager {
           actions.done();
           this.remove(key);
         },
-        onOpenFile: () => {
+        onOpenFile: (evt?: MouseEvent) => {
           // Matches NotificationModal: opening the file also mutes the
           // reminder (closing the modal with `canceled = true` triggers
           // `actions.mute()` there).
-          actions.openFile();
+          actions.openFile(evt ? Keymap.isModEvent(evt) : false);
           actions.mute();
           this.remove(key);
         },

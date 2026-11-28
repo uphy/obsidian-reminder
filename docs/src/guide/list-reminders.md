@@ -18,6 +18,12 @@ If a tab already shows that file (even a pinned one), that tab is reused instead
 
 [Note reminders](/guide/note-reminders.html) are listed together with task reminders. They are marked with a note icon. When you read more than one property, the name of the property they come from is shown after the title. Clicking one opens the note.
 
+### Opening a reminder in a new tab
+
+Clicking a reminder replaces the note in the current tab. To keep the note you're working on, hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) while clicking: the note opens in a new tab, as it does for links elsewhere in Obsidian. Adding <kbd>Alt</kbd> opens it in a split, and <kbd>Alt</kbd>+<kbd>Shift</kbd> in a new window.
+
+To open a new tab on every click, turn on [Always open notes in a new tab](/setting/#always-open-notes-in-a-new-tab). Either way, a tab that already shows the note is reused.
+
 ## Overdue Reminders
 
 Reminders whose time has passed are displayed in the `Overdue` section in reminder list view, whether or not you [muted](/guide/notification.html#mute-notification) them. This keeps the list meaningful even when [Enable reminder notifications](/setting/#enable-reminder-notifications) is off.
