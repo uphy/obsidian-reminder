@@ -447,7 +447,10 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
     );
     parsed.setTime(time, insertAt);
     if (this.useCustomEmoji() && parsed.getDueDate() == null) {
-      parsed.setDueDate(time);
+      // Back-fill 📅 with the date only. `setDueDate()` writes a time suffix
+      // for a time-bearing DateTime, and the Tasks plugin can't read
+      // `📅 YYYY-MM-DD HH:mm` (nor anything after it on the line).
+      parsed.setDueDate(time.clone(false));
     }
     parsed.setTitle(title);
     return parsed;
