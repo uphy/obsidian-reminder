@@ -12,6 +12,16 @@ agents per run, plus up to 5 per re-review round).
 The perspective, verifier, and fixer roles are defined in `.claude/agents/`
 (`review-*.md`). Edit those files to tune what each perspective looks for.
 
+Each perspective follows the Procedure in its agent file — read every
+changed `src/` file in full, follow the callers of what changed, then check
+each "What to look for" item — and returns `coverage` next to its findings:
+the files it opened with Read and, per item, where it looked and what it
+concluded. The workflow compares `coverage.files_read` with the changed
+`src/` files it got in `args.files`; a perspective that missed one (or
+returned no checks) is sent back once with the list, and a gap that remains
+is reported. That is why the skill must pass `args.files`: the workflow
+script can't run git itself.
+
 There are two modes, picked by the argument:
 
 | Argument | Mode | Fixes by default | Output |
@@ -34,7 +44,7 @@ There are two modes, picked by the argument:
    - `node_modules` exists (the fixer runs lint and jest). If not, run
      `mise exec -- npm install` — not a bare `npm install`.
 2. **Run the workflow** with the Workflow tool:
-   `name: "pr-review"`, `args: { base: "<merge-base sha>", fix: <false if --no-fix, else true> }`.
+   `name: "pr-review"`, `args: { base: "<merge-base sha>", files: [<git diff --name-only <base>..HEAD, one path per element>], fix: <false if --no-fix, else true> }`.
 3. **Report the result** — see "Reporting" below. Then show
    `git log --oneline <base>..HEAD` so the user can see the new commits.
 4. **Point to runtime verification.** If any fix commit touched `src/plugin/`
@@ -92,7 +102,7 @@ Steps:
    - If both are clean, install with `mise exec -- npm install` in the
      worktree.
 4. **Run the workflow** with the Workflow tool: `name: "pr-review"`,
-   `args: { base: "<base>", fix: <true only with --fix>, dir: "<absolute worktree path>", trustedDir: "<absolute trusted checkout path>" }`.
+   `args: { base: "<base>", files: [<git diff --name-only <base>..origin/pr-<N>>], fix: <true only with --fix>, dir: "<absolute worktree path>", trustedDir: "<absolute trusted checkout path>" }`.
 5. **Reproduce what you can.** For each confirmed finding in `src/model/`
    (and anything else a jest test can reach), turn the failure scenario into
    a scratch test in the worktree, run it, and keep the actual output for the
@@ -126,6 +136,11 @@ From the workflow's returned object:
 - `notReReviewed`, if present: the commit range that no perspective has
   re-read yet.
 - `refutedCount`: just the number.
+- `coverage`: one entry per perspective and round. Say which perspectives
+  were sent back (`bounced`), and list any `unread` files or `noChecks` that
+  remained — a clean result from a perspective with a gap is not a clean
+  review of that file. Skim `checks` for conclusions that only restate the
+  diff.
 
 ## Drafting PR review comments
 
