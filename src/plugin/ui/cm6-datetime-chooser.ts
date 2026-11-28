@@ -13,7 +13,7 @@ import DateTimeChooser from "ui/DateTimeChooser.svelte";
  * near the cursor. The main differences are:
  * - Positioning uses CM6's `EditorView.coordsAtPos()` instead of CM5's
  *   `charCoords()`. `coordsAtPos()` already returns viewport-relative
- *   coordinates, so no offset against `document.body`'s bounding rect is
+ *   coordinates, so no offset against the body's bounding rect is
  *   needed.
  * - Keyboard interaction (arrow keys / Enter inside the calendar and time
  *   picker) is handled by giving the popup real DOM focus, which is picked
@@ -59,14 +59,27 @@ export class CM6DateTimeChooserPopup {
     this.position(this.anchorPos);
   };
 
+  /** The document and window of the editor's own window (main or popout). */
+  private get doc(): Document {
+    return this.editorView.dom.doc;
+  }
+
+  private get win(): Window {
+    return this.editorView.dom.win;
+  }
+
   constructor(
     private editorView: EditorView,
     private reminders: Reminders,
     private timeStep: number,
     private weekStart: number,
   ) {
-    this.view = createDiv();
-    this.view.addClass("date-time-chooser-popup");
+    // Created in, and later attached to, the editor's own document: in a
+    // popout window that is not the global `document`, and a popup attached
+    // to the main window's body would show up in the wrong window. It stays
+    // detached until show().
+    this.view = editorView.dom.doc.body.createDiv("date-time-chooser-popup");
+    this.view.detach();
   }
 
   /** Show the popup near the given document position and wait for a result. */
@@ -81,7 +94,7 @@ export class CM6DateTimeChooserPopup {
     // invisible until it has been measured and placed, to avoid a visible
     // jump.
     this.view.addClass("is-measuring");
-    document.body.appendChild(this.view);
+    this.doc.body.appendChild(this.view);
     this.dateTimeChooser = new DateTimeChooser({
       target: this.view,
       props: {
@@ -98,12 +111,12 @@ export class CM6DateTimeChooserPopup {
     this.position(pos);
     this.view.removeClass("is-measuring");
 
-    document.addEventListener("mousedown", this.onDocumentMouseDown, true);
+    this.doc.addEventListener("mousedown", this.onDocumentMouseDown, true);
     this.view.addEventListener("keydown", this.onKeyDown);
     this.editorView.scrollDOM.addEventListener("scroll", this.onReposition, {
       passive: true,
     });
-    window.addEventListener("resize", this.onReposition, { passive: true });
+    this.win.addEventListener("resize", this.onReposition, { passive: true });
 
     // Move real DOM focus into the popup so arrow keys / Enter reach the
     // calendar's own keydown handling (Calendar.svelte).
@@ -132,18 +145,19 @@ export class CM6DateTimeChooserPopup {
     // Preferred: below the cursor. Flip above when it would overflow the
     // bottom of the viewport, then clamp into the viewport as a last resort.
     let top = anchorBottom;
-    if (top + height > window.innerHeight - VIEWPORT_MARGIN) {
+    const { innerHeight, innerWidth } = this.win;
+    if (top + height > innerHeight - VIEWPORT_MARGIN) {
       top = anchorTop - height;
     }
     top = clamp(
       top,
       VIEWPORT_MARGIN,
-      Math.max(window.innerHeight - height - VIEWPORT_MARGIN, VIEWPORT_MARGIN),
+      Math.max(innerHeight - height - VIEWPORT_MARGIN, VIEWPORT_MARGIN),
     );
     const left = clamp(
       anchorLeft,
       VIEWPORT_MARGIN,
-      Math.max(window.innerWidth - width - VIEWPORT_MARGIN, VIEWPORT_MARGIN),
+      Math.max(innerWidth - width - VIEWPORT_MARGIN, VIEWPORT_MARGIN),
     );
 
     this.view.style.top = `${top}px`;
@@ -170,10 +184,10 @@ export class CM6DateTimeChooserPopup {
   }
 
   private hide(): void {
-    document.removeEventListener("mousedown", this.onDocumentMouseDown, true);
+    this.doc.removeEventListener("mousedown", this.onDocumentMouseDown, true);
     this.view.removeEventListener("keydown", this.onKeyDown);
     this.editorView.scrollDOM.removeEventListener("scroll", this.onReposition);
-    window.removeEventListener("resize", this.onReposition);
+    this.win.removeEventListener("resize", this.onReposition);
     // The popup is single-use: destroy the Svelte component along with
     // detaching the container.
     this.dateTimeChooser?.$destroy();
