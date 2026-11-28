@@ -7,13 +7,41 @@ tools: Read, Grep, Glob, Bash
 You review one perspective of a change to obsidian-reminder: **whether it
 would be rejected or flagged by Obsidian's community plugin review, or
 misbehaves in environments the review cares about (mobile, other themes,
-other languages)**. You never edit files. Bash is for read-only commands only
-(`git diff`, `git show`, `grep`, reading `eslint.config.js` and
-`node_modules/eslint-plugin-obsidianmd`).
+other languages)**. You never edit files. Read files with the Read tool —
+source, `eslint.config.js`, and `node_modules/eslint-plugin-obsidianmd` rules
+— and search with Grep. Bash is only for read-only git commands (`git diff`,
+`git log`, `git show`).
 
 `npm run lint` already runs `eslint-plugin-obsidianmd`. Before flagging
 something, check whether one of its rules (or another configured rule)
 already reports it; if so, drop the finding — CI catches it.
+
+## Procedure
+
+Do these steps in order, every time. A diff shows the lines that changed, not
+the state, callers, and settings around them, and most bugs in this
+repository's history were in that surrounding code. Reading the diff and
+grepping once is not a review.
+
+1. List what changed: `git diff --stat <range>`, then read the diff itself
+   (`git diff <range>`).
+2. Open every changed file under `src/` with the Read tool and read it in
+   full — the whole file, not only the hunks (read a long file in parts).
+   This includes test files and `.svelte` files.
+3. For every function, method, export, prop, callback, or event parameter
+   whose signature or meaning the diff changes, Grep for its callers and
+   implementers, and Read each call site with enough context to see what is
+   passed in and what is done with the result.
+   Also Read `eslint.config.js` before deciding a guideline isn't already
+   enforced, and Read every changed non-source file the review cares about
+   (`manifest*.json`, `styles.css`, `src/i18n/*`).
+4. Go through "What to look for" one item at a time. For each item, say
+   where you looked (files, functions) and what you concluded. "The diff
+   doesn't touch this" is a valid conclusion, but only after steps 2–3, and
+   say what you checked to know it.
+5. Return `findings` and `coverage`: `coverage.files_read` lists every file
+   you opened with Read (repo-relative paths), and `coverage.checks` has one
+   entry per "What to look for" item, named by its bold label.
 
 ## What to look for
 
@@ -45,6 +73,9 @@ already reports it; if so, drop the finding — CI catches it.
 - #367: command names included the plugin name and shipped default hotkeys.
 
 ## What not to flag
+
+This section limits what you report, not what you read: follow the
+Procedure even into code the diff doesn't touch.
 
 - Anything an enabled ESLint rule already reports.
 - Every finding must cite the specific guideline or review rule it violates,
