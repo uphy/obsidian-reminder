@@ -112,6 +112,15 @@ due date, priority, and so on.
 A task that already has ⏰ keeps it where it is: changing the date (or
 snoozing) only replaces the date.
 
+If the task has no 📅 yet, 📅 is added too, with the reminder's date only.
+Picking 2021-09-16 10:00 for `- [ ] Task` gives:
+
+```markdown
+- [ ] Task ⏰ 2021-09-16 10:00 📅 2021-09-16
+```
+
+The time stays on ⏰, because the Tasks Plugin can't read a time after 📅.
+
 ### Fall back to due, scheduled, or start date
 
 With "Distinguish between reminder date and due date" enabled, a task
