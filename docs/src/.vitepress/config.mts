@@ -29,6 +29,8 @@ export default defineConfig({
     ],
     socialLinks: [{ icon: "github", link: "https://github.com/uphy/obsidian-reminder" }],
     outline: [2, 3],
+    // VuePress's default theme had a header search box; keep one.
+    search: { provider: "local" },
     sidebar: {
       "/guide/": [
         {
