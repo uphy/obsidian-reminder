@@ -184,10 +184,12 @@ const deferredFindings = [
     // own. The rule stays on elsewhere so other deprecations are still caught.
     files: [
       'src/plugin/ui/cm6-datetime-chooser.ts',
+      'src/plugin/ui/date-chooser-modal.ts',
       'src/plugin/ui/editor-reminder-display/pill-widget.ts',
       'src/plugin/ui/editor-reminder-display/rendered-block-post-processor.ts',
       'src/plugin/ui/note-reminder-modal.ts',
       'src/plugin/ui/reminder-list.ts',
+      'src/plugin/ui/reminder-modal.ts',
       'src/plugin/ui/reminder-toast.ts',
     ],
     rules: {
