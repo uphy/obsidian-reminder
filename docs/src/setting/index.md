@@ -146,7 +146,7 @@ Trigger to show calendar popup.
 
 ### Convert non-task lines when inserting a reminder
 
-When inserting a reminder from the [calendar popup](/guide/set-reminders.html#reminder-date-input-support) on a line that is not a task, the line is automatically converted into a task list item (`- [ ] `). Bullets (`- `, `* `, `+ `) get a checkbox inserted after the marker, and plain text or empty lines get `- [ ] ` prepended. Headings, numbered lists, tables, and code fences are not converted; a notice is shown instead.
+When inserting a reminder from the [calendar popup](/guide/set-reminders.html#reminder-date-input-support) on a line that is not a task, the line is automatically converted into a task list item (`- [ ] `). Bullets (`- `, `* `, `+ `) get a checkbox inserted after the marker, and plain text or empty lines get `- [ ] ` prepended. Headings, numbered list items without a checkbox, tables, and code fences are not converted; a notice is shown instead. A numbered task such as `1. [ ] Task` is already a task, so the reminder is added to it directly.
 
 - Type: `boolean`
 - Values:

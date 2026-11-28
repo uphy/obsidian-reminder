@@ -409,6 +409,62 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
     });
   });
 
+  describe("newReminder(): the back-filled 📅 carries only the date", (): void => {
+    const time = new DateTime(moment("2099-08-30 16:45"), true);
+    const newFormat = (customEmoji: boolean, fallback = false) => {
+      const sut = new TasksPluginFormat();
+      const config = new ReminderFormatConfig();
+      config.setParameterValue(
+        ReminderFormatParameterKey.useCustomEmojiForTasksPlugin,
+        customEmoji,
+      );
+      config.setParameterValue(
+        ReminderFormatParameterKey.useReminderTimeFallbackForTasksPlugin,
+        fallback,
+      );
+      sut.setConfig(config);
+      return sut;
+    };
+
+    test("custom emoji on: a line without 📅 gets ⏰ with the time and 📅 with the date only", (): void => {
+      const inserted = newFormat(true).appendReminder("- [ ] Task", time);
+      expect(inserted!.insertedLine).toBe(
+        "- [ ] Task ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      );
+    });
+
+    test("custom emoji on, fallback on: the back-filled 📅 is also date-only", (): void => {
+      const inserted = newFormat(true, true).appendReminder("- [ ] Task", time);
+      expect(inserted!.insertedLine).toBe(
+        "- [ ] Task ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      );
+    });
+
+    test("custom emoji on: the back-filled 📅 parses back as a date-only due date", (): void => {
+      const inserted = newFormat(true).appendReminder("- [ ] Task", time);
+      const model = TasksPluginReminderModel.parse(
+        inserted!.insertedLine,
+        true,
+      );
+      expect(model.getTime()!.toString()).toBe("2099-08-30 16:45");
+      expect(model.getDueDate()!.toString()).toBe("2099-08-30");
+    });
+
+    test("custom emoji on: an existing 📅 is left as it is", (): void => {
+      const inserted = newFormat(true).appendReminder(
+        "- [ ] Task 📅 2099-09-01",
+        time,
+      );
+      expect(inserted!.insertedLine).toContain("📅 2099-09-01");
+      expect(inserted!.insertedLine).not.toContain("📅 2099-08-30");
+    });
+
+    test("custom emoji off: 📅 is the reminder itself and keeps the time", (): void => {
+      const inserted = newFormat(false).appendReminder("- [ ] Task", time);
+      expect(inserted!.insertedLine).toBe("- [ ] Task 📅 2099-08-30 16:45");
+    });
+  });
+
   describe("recurrence / #106: ⏰-only recurring line with no 📅", (): void => {
     test("fallback on: regenerates with an advanced ⏰ and no fabricated 📅", async () => {
       await testModify({
@@ -570,6 +626,25 @@ async function testModify({
   await sut.modify(doc, spans[0]!.reminder, { checked: true });
   expect(doc.toMarkdown()).toBe(expectedMarkdown);
 }
+
+describe("TasksPluginFormat - numbered list tasks (#258)", (): void => {
+  test("parse()", (): void => {
+    const spans = parseLine("1. [ ] Task 📅 2025-10-10");
+    expect(spans).toHaveLength(1);
+    expect(spans[0]!.reminder.time.toString()).toBe("2025-10-10");
+    expect(spans[0]!.reminder.title).toBe("Task");
+    expect(parseLine("2) [ ] Task 📅 2025-10-10")).toHaveLength(1);
+  });
+  test("modify() - the next occurrence keeps the marker", async () => {
+    await testModify({
+      now: "2021-09-13",
+      customEmoji: false,
+      inputMarkdown: "1. [ ] Task 🔁 every day 📅 2021-09-12",
+      expectedMarkdown: `1. [ ] Task 🔁 every day 📅 2021-09-14
+1. [x] Task 🔁 every day 📅 2021-09-12 ✅ 2021-09-13`,
+    });
+  });
+});
 
 describe("the date must be the head of the token", (): void => {
   const opts = { customEmoji: true, dueDateFallback: true };

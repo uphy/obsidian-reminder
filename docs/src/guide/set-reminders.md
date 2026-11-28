@@ -8,7 +8,15 @@ You can set reminders by putting `(@YYYY-MM-DD HH:mm)` to the TODO list.
 - [ ] Task 1 (@2021-09-15 20:40)
 ```
 
-Any of `-`, `*`, or `+` can be used as the list marker.
+A line is read as a TODO when it starts with a list marker followed by a checkbox (`[ ]`, `[x]`, …). The list marker can be a bullet (`-`, `*`, or `+`) or a number followed by `.` or `)`, so numbered tasks work too.
+
+```markdown
+* [ ] Task 1 (@2021-09-15 20:40)
+1. [ ] Task 2 (@2021-09-15 20:40)
+2) [ ] Task 3 (@2021-09-15 20:40)
+```
+
+The line can be indented or inside a blockquote/callout (`> - [ ] Task`). Lines inside fenced code blocks are ignored. This applies to every reminder format, including the [Tasks plugin format](/guide/interop-tasks).
 
 Time is omittable.
 

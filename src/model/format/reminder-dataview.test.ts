@@ -24,6 +24,15 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test("numbered list task (#258)", (): void => {
+      util.testParse({
+        inputMarkdown: "1. [ ] Buy milk [due:: 2025-05-17]",
+        expectedTime: "2025-05-17",
+        expectedTitle: "Buy milk",
+        expectedSpan: { start: 16, end: 34 },
+      });
+    });
+
     test("datetime, T-separated shape", (): void => {
       util.testParse({
         inputMarkdown: "- [ ] Buy milk [due:: 2025-05-17T09:00]",

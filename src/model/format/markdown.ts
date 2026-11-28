@@ -7,12 +7,18 @@ import { StatusRegistry } from "model/format/status";
  */
 export class Todo {
   // e.g: '  - [x] hello'
-  // prefix: '  - [ '
+  // prefix: '  - ['
   // check: 'x'
   // suffix: '] '
   // body: hello
+  //
+  // The list marker is either a bullet ("-", "*", "+") or an ordered list
+  // marker ("1.", "1)"): Obsidian and the Tasks plugin treat "1. [ ] hello"
+  // as a task too.  The marker is kept in the prefix untouched, so rewriting
+  // the line (checking it, or inserting the next occurrence of a recurring
+  // task) never renumbers it.
   private static readonly regexp =
-    /^(?<prefix>((> ?)*)?\s*[-*+][ ]+\[)(?<check>.)(?<suffix>\]\s+)(?<body>.*)$/;
+    /^(?<prefix>((> ?)*)?\s*(?:[-*+]|\d{1,9}[.)])[ ]+\[)(?<check>.)(?<suffix>\]\s+)(?<body>.*)$/;
 
   static parse(lineIndex: number, line: string): Todo | null {
     const match = Todo.regexp.exec(line);
@@ -91,9 +97,8 @@ export function convertToTodoLine(line: string): string | null {
     return null;
   }
   if (/^\d+[.)][ ]/.test(rest)) {
-    // Numbered list item. Converting this to a checkbox would produce a
-    // line the parser can't read back (see #258 for numbered-list task
-    // support).
+    // Numbered list item that isn't a task.  Converting it is out of scope
+    // for now: a numbered task ("1. [ ] foo") is already accepted above.
     return null;
   }
   if (rest.startsWith("|")) {
