@@ -64,6 +64,46 @@ describe("MarkdownDocument", (): void => {
 > > - [ ] Task in nested call out2`);
   });
 
+  test("numbered list tasks (#258)", (): void => {
+    const md = `1. [ ] Task1 📅 2025-10-10
+2) [x] Task2
+10. [ ] Task10
+  1. [ ] Nested
+> 1. [ ] In call out
+1. Not a task
+1.[ ] No space after marker
+1234567890. [ ] Marker too long`;
+
+    const doc = new MarkdownDocument("file", md);
+    const todos = doc.getTodos();
+    expect(todos).toStrictEqual([
+      new Todo(0, "1. [", " ", "] ", "Task1 📅 2025-10-10"),
+      new Todo(1, "2) [", "x", "] ", "Task2"),
+      new Todo(2, "10. [", " ", "] ", "Task10"),
+      new Todo(3, "  1. [", " ", "] ", "Nested"),
+      new Todo(4, "> 1. [", " ", "] ", "In call out"),
+    ]);
+    expect(todos[2]!.getHeaderLength()).toBe("10. [ ] ".length);
+
+    // Checking a numbered task and inserting a clone of it (as recurring
+    // tasks do) keep the marker as is.
+    todos[0]!.setChecked(true);
+    todos[1]!.setChecked(false);
+    const next = todos[0]!.clone()!;
+    next.setChecked(false);
+    next.body = "Task1 📅 2025-10-11";
+    doc.insertTodo(0, next);
+    expect(doc.toMarkdown()).toEqual(`1. [ ] Task1 📅 2025-10-11
+1. [x] Task1 📅 2025-10-10
+2) [ ] Task2
+10. [ ] Task10
+  1. [ ] Nested
+> 1. [ ] In call out
+1. Not a task
+1.[ ] No space after marker
+1234567890. [ ] Marker too long`);
+  });
+
   test("Cancelled tasks are considered as checked", (): void => {
     const md = `# TODO
 
@@ -270,9 +310,14 @@ describe("convertToTodoLine()", (): void => {
     expect(convertToTodoLine("> # Heading")).toBeNull();
   });
 
-  test("numbered list items are not converted (see #258)", (): void => {
+  test("numbered list items are not converted", (): void => {
     expect(convertToTodoLine("1. foo")).toBeNull();
     expect(convertToTodoLine("2) bar")).toBeNull();
+  });
+
+  test("numbered task lines are returned unchanged", (): void => {
+    expect(convertToTodoLine("1. [ ] foo")).toBe("1. [ ] foo");
+    expect(convertToTodoLine("2) [x] bar")).toBe("2) [x] bar");
   });
 
   test("table rows are not converted", (): void => {
@@ -308,6 +353,7 @@ describe("convertToTodoLine()", (): void => {
       "> # Heading",
       "1. foo",
       "2) bar",
+      "1. [ ] foo",
       "| a | b |",
       "```",
       "```ts",
