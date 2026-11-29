@@ -1,5 +1,11 @@
-import { Calendar } from "ui/calendar";
+import { setLanguage } from "i18n";
 import { moment } from "model/moment";
+import {
+  Calendar,
+  type DateNameSource,
+  calendarMonthShortName,
+  calendarWeekdayShortName,
+} from "ui/calendar";
 
 describe("Calendar", (): void => {
   let calendar = new Calendar(moment("2021-09-23"));
@@ -93,5 +99,70 @@ describe("Calendar with weekStart=Monday", (): void => {
     )!;
     expect(saturday.isHoliday()).toBe(true);
     expect(monday.isHoliday()).toBe(false);
+  });
+});
+
+describe("calendar header names", (): void => {
+  // Ukrainian names, standing in for an Obsidian locale the plugin does not
+  // translate.
+  const ukrainian: DateNameSource = {
+    weekdaysShort: () => ["нд", "пн", "вт", "ср", "чт", "пт", "сб"],
+    monthsShort: () => [
+      "січ",
+      "лют",
+      "бер",
+      "квіт",
+      "трав",
+      "черв",
+      "лип",
+      "серп",
+      "вер",
+      "жовт",
+      "лист",
+      "груд",
+    ],
+  };
+
+  afterEach((): void => {
+    setLanguage("en");
+    window.localStorage.clear();
+  });
+
+  test("use the app's locale on Automatic when the plugin has no translation", (): void => {
+    window.localStorage.setItem("language", "uk");
+    setLanguage("auto");
+
+    expect(calendarWeekdayShortName(1, ukrainian)).toBe("пн");
+    expect(calendarWeekdayShortName(7, ukrainian)).toBe("нд");
+    expect(calendarMonthShortName(0, ukrainian)).toBe("січ");
+    expect(calendarMonthShortName(-1, ukrainian)).toBe("груд");
+  });
+
+  test("use the plugin's translation on Automatic when it has one", (): void => {
+    window.localStorage.setItem("language", "ja");
+    setLanguage("auto");
+
+    expect(calendarWeekdayShortName(1, ukrainian)).toBe("月");
+    expect(calendarMonthShortName(0, ukrainian)).toBe("1月");
+  });
+
+  test("use the plugin's names for an explicitly selected language", (): void => {
+    window.localStorage.setItem("language", "uk");
+    setLanguage("en");
+
+    expect(calendarWeekdayShortName(1, ukrainian)).toBe("Mon");
+    expect(calendarMonthShortName(0, ukrainian)).toBe("Jan");
+  });
+
+  test("read moment's locale by default", (): void => {
+    window.localStorage.setItem("language", "uk");
+    setLanguage("auto");
+
+    expect(calendarWeekdayShortName(1)).toBe(
+      moment.localeData().weekdaysShort()[1],
+    );
+    expect(calendarMonthShortName(0)).toBe(
+      moment.localeData().monthsShort()[0],
+    );
   });
 });

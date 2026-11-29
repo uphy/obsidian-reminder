@@ -1,3 +1,4 @@
+import { monthShortName, usesOwnDateNames, weekdayShortName } from "i18n";
 import { moment } from "model/moment";
 
 export class Day {
@@ -140,4 +141,47 @@ export class Calendar {
   get current() {
     return this._current;
   }
+}
+
+/**
+ * Where the calendar header can read localized names from: moment's
+ * `localeData()`, injected so tests can pass a fixed set of names.
+ */
+export interface DateNameSource {
+  weekdaysShort(): string[];
+  monthsShort(): string[];
+}
+
+/**
+ * The short weekday name for the calendar header, indexed by moment's `day()`
+ * (0 = Sunday).
+ *
+ * Uses the plugin's translation when it has one, and otherwise the app's
+ * moment locale, so an Obsidian in a language the plugin does not translate
+ * gets its own weekday names instead of English.
+ */
+export function calendarWeekdayShortName(
+  day: number,
+  source: DateNameSource = moment.localeData(),
+): string {
+  if (usesOwnDateNames()) {
+    return weekdayShortName(day);
+  }
+  return source.weekdaysShort()[((day % 7) + 7) % 7] ?? weekdayShortName(day);
+}
+
+/**
+ * The short month name for the calendar header, indexed by month
+ * (0 = January), chosen the same way as `calendarWeekdayShortName()`.
+ */
+export function calendarMonthShortName(
+  month: number,
+  source: DateNameSource = moment.localeData(),
+): string {
+  if (usesOwnDateNames()) {
+    return monthShortName(month);
+  }
+  return (
+    source.monthsShort()[((month % 12) + 12) % 12] ?? monthShortName(month)
+  );
 }
