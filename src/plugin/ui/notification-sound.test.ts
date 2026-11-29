@@ -1,6 +1,7 @@
 import {
   NOTIFICATION_SOUND_MIN_INTERVAL_MS,
   NotificationSound,
+  WebAudioChime,
 } from "./notification-sound";
 
 describe("NotificationSound", (): void => {
@@ -43,5 +44,55 @@ describe("NotificationSound", (): void => {
     advance(NOTIFICATION_SOUND_MIN_INTERVAL_MS);
     sound.ring();
     expect(played()).toBe(2);
+  });
+});
+
+describe("WebAudioChime", (): void => {
+  const original = (window as { AudioContext?: unknown }).AudioContext;
+  let created = 0;
+
+  beforeEach((): void => {
+    created = 0;
+    const node = () => ({
+      connect: () => {},
+      start: () => {},
+      stop: () => {},
+      type: "",
+      frequency: { value: 0 },
+      gain: {
+        setValueAtTime: () => {},
+        exponentialRampToValueAtTime: () => {},
+      },
+    });
+    (window as { AudioContext?: unknown }).AudioContext = class {
+      currentTime = 0;
+      destination = {};
+      constructor() {
+        created++;
+      }
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+      createOscillator = node;
+      createGain = node;
+    };
+  });
+
+  afterEach((): void => {
+    (window as { AudioContext?: unknown }).AudioContext = original;
+  });
+
+  test("reuses one context across plays", (): void => {
+    const chime = new WebAudioChime();
+    chime.play();
+    chime.play();
+    expect(created).toBe(1);
+  });
+
+  test("creates no context after close", (): void => {
+    const chime = new WebAudioChime();
+    chime.play();
+    chime.close();
+    chime.play();
+    expect(created).toBe(1);
   });
 });

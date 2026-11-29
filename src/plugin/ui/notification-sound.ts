@@ -40,8 +40,14 @@ export class NotificationSound {
 /** A chime made of two short sine tones, synthesized with Web Audio. */
 export class WebAudioChime {
   private context: AudioContext | undefined;
+  private closed = false;
 
   play() {
+    // A popup can still appear after unload (an in-flight worker loop), so a
+    // closed chime must not create a new context that nothing would close.
+    if (this.closed) {
+      return;
+    }
     const context = this.audioContext();
     if (context === undefined) {
       return;
@@ -56,6 +62,7 @@ export class WebAudioChime {
 
   /** Releases the audio context (for plugin unload). */
   close() {
+    this.closed = true;
     void this.context?.close().catch(() => {});
     this.context = undefined;
   }
