@@ -257,8 +257,12 @@ export default class ReminderPlugin extends Plugin {
       this.data.updateSeededTasksGlobalFilter(globalFilter);
     } catch (e) {
       // Read failure is not a seed of "no statuses": keep last session's
-      // seed rather than rescanning the vault on a transient error.
+      // seed rather than rescanning the vault on a transient error. The
+      // restored titles were parsed with last session's global filter, so the
+      // parser gets it too; otherwise a re-parsed line would no longer match
+      // its stored reminder (Done would find nothing to tick).
       console.warn("Failed to read the Tasks plugin's settings: %o", e);
+      setSeededTasksGlobalFilter(this.data.lastSeededTasksGlobalFilter);
     }
   }
 

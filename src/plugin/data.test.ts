@@ -132,6 +132,22 @@ describe("PluginData", (): void => {
     expect(saved?.seededTasksGlobalFilter).toBe("TASK");
   });
 
+  test("the last seeded Tasks global filter is the one from data.json until a new one is seeded", async (): Promise<void> => {
+    const store: DataStore = {
+      loadData: async () => ({
+        ...savedData({ removeTagsForTasksPlugin: true }),
+        seededTasksGlobalFilter: "TODO",
+      }),
+      saveData: async () => {},
+    };
+    const data = new PluginData(store, new Reminders(() => {}));
+    await data.load();
+    expect(data.lastSeededTasksGlobalFilter).toBe("TODO");
+
+    data.updateSeededTasksGlobalFilter("TASK");
+    expect(data.lastSeededTasksGlobalFilter).toBe("TASK");
+  });
+
   test("the TaskNotes settings last seen are saved, and a change forces a rescan while TaskNotes is read", async (): Promise<void> => {
     let saved: { scanned: boolean; taskNotesSettings?: unknown } | undefined;
     const store: DataStore = {

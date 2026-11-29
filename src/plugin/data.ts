@@ -135,6 +135,15 @@ export class PluginData {
     this.changed = true;
   }
 
+  /**
+   * The Tasks plugin's global filter seeded last (from data.json, or this
+   * session once seeded). Stored titles were parsed with it, so the parser
+   * falls back to it when the Tasks plugin's settings can't be read.
+   */
+  get lastSeededTasksGlobalFilter(): string {
+    return this.seededTasksGlobalFilter;
+  }
+
   /** The TaskNotes settings last seen, or null when there were none. */
   get knownTaskNotesSettings(): Record<string, unknown> | null {
     return this.knownTaskNotes;
