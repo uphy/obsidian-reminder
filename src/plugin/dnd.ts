@@ -1,5 +1,6 @@
 import { t } from "i18n";
 import type ReminderPlugin from "main";
+import { futureLaters } from "model/time";
 import type { Later } from "model/time";
 import { Notice } from "obsidian";
 import { DndDurationModal } from "plugin/ui/dnd-duration-chooser";
@@ -41,7 +42,7 @@ export function showPauseDurationChooser(
 ): void {
   new DndDurationModal(
     plugin.app,
-    plugin.settings.laters.value,
+    futureLaters(plugin.settings.laters.value),
     (later) => {
       pauseNotifications(plugin, later);
     },

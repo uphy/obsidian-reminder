@@ -29,7 +29,7 @@ If you open `Snooze`, you can choose how long you want to postpone the task.
 
 <img :src="$withBase('/images/notification-builtin-remind-me-later.png')" width="400px">
 
-The date and time in the markdown will be updated according to your choice.
+The date and time in the markdown will be updated according to your choice. An option that moves by whole days (`Tomorrow`, `Next week`, `Next Monday`, and so on) keeps the reminder's time: `- [ ] Task (@2021-08-28 12:00)` snoozed with `Next week` on August 28 becomes `- [ ] Task (@2021-09-04 12:00)`. A reminder without a time stays a date.
 
 The `Snooze` options are customizable with the [Remind me later](/setting/#remind-me-later) setting.
 

@@ -11,7 +11,7 @@ import { TASKNOTES_FORMAT_ID } from "model/note/tasknotes-format";
 import { snoozeTimeFor } from "model/note/value";
 import type { ReadOnlyReference } from "model/ref";
 import type { Reminder } from "model/reminder";
-import { DateTime } from "model/time";
+import { DateTime, snoozeTime } from "model/time";
 import {
   App,
   Editor,
@@ -99,6 +99,7 @@ export class ReminderPluginUI {
       plugin.app,
       plugin.settings.useSystemNotification,
       plugin.settings.laters,
+      plugin.settings.reminderTime,
       plugin.settings.openNoteOnReminderClick,
       plugin.settings.showPopupWithSystemNotification,
       plugin.settings.keepSystemNotificationOnScreen,
@@ -415,17 +416,20 @@ export class ReminderPluginUI {
           this.applyToNote(reminder, {
             type: "snooze",
             expected: shownTime,
-            time: snoozeTimeFor(
-              shownTime,
-              time,
-              this.plugin.settings.reminderTime.value,
-            ),
+            time: snoozeTimeFor(shownTime, time),
           });
           return;
         }
-        reminder.time = time;
+        // A whole-day choice keeps the time of day of a task line that has
+        // one (#11).
+        const moved = snoozeTime(shownTime, time);
+        reminder.time = moved;
         reminder.muteNotification = false;
-        this.applyToLine(reminder, { type: "snooze", shownTime, time });
+        this.applyToLine(reminder, {
+          type: "snooze",
+          shownTime,
+          time: moved,
+        });
         void this.plugin.data.save(true);
       },
       done: () => {

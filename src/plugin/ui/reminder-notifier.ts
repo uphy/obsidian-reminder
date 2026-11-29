@@ -1,7 +1,7 @@
 import type { ReadOnlyReference } from "model/ref";
 import type { Reminder } from "model/reminder";
 import { latersFor } from "model/time";
-import type { Later } from "model/time";
+import type { Later, Time } from "model/time";
 import type { App } from "obsidian";
 import { chooseNotificationSurfaces } from "./notification-surfaces";
 import type { NotificationTrigger } from "./notification-surfaces";
@@ -23,6 +23,7 @@ export class ReminderNotifier {
     private app: App,
     private useSystemNotification: ReadOnlyReference<boolean>,
     private laters: ReadOnlyReference<Array<Later>>,
+    private reminderTime: ReadOnlyReference<Time>,
     openNoteOnReminderClick: ReadOnlyReference<boolean>,
     private showPopupWithSystemNotification: ReadOnlyReference<boolean>,
     keepSystemNotificationOnScreen: ReadOnlyReference<boolean>,
@@ -30,7 +31,7 @@ export class ReminderNotifier {
     private notificationPopupStyle: ReadOnlyReference<string>,
   ) {
     this.systemNotifier = new SystemNotifier(
-      laters,
+      (reminder) => this.latersFor(reminder),
       openNoteOnReminderClick,
       keepSystemNotificationOnScreen,
       (reminder, actions) => this.showBuiltinReminder(reminder, actions),
@@ -79,8 +80,18 @@ export class ReminderNotifier {
     }
   }
 
+  /** The snooze options offered for `reminder` (see `latersFor()`). */
+  private latersFor(reminder: Reminder): Array<Later> {
+    return latersFor(
+      reminder.time,
+      reminder.isDateOnlyNote(),
+      this.laters.value,
+      this.reminderTime.value,
+    );
+  }
+
   private showBuiltinReminder(reminder: Reminder, actions: ReminderActions) {
-    const laters = latersFor(reminder.isDateOnlyNote(), this.laters.value);
+    const laters = this.latersFor(reminder);
     if (this.notificationPopupStyle.value === "toast") {
       this.toastManager.show(reminder, laters, actions);
       return;

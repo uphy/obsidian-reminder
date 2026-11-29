@@ -1,4 +1,4 @@
-import { DateTime, Time } from "model/time";
+import { DateTime } from "model/time";
 import {
   formatTimeValue,
   inShapeOf,
@@ -128,17 +128,16 @@ describe("inShapeOf()", (): void => {
 
 describe("snoozeTimeFor()", (): void => {
   const time = (text: string): DateTime => parseTimeValue(text)!;
-  const reminderTime = Time.parse("09:00");
   const snoozed = (current: string, chosen: string): string =>
-    formatTimeValue(snoozeTimeFor(time(current), time(chosen), reminderTime));
+    formatTimeValue(snoozeTimeFor(time(current), time(chosen)));
 
-  test("a whole-day choice for a date-time gets the reminder time", (): void => {
+  test("a whole-day choice for a date-time keeps its time of day", (): void => {
     expect(snoozed("2026-11-20T14:30", "2026-11-21")).toBe(
-      "2026-11-21T09:00:00",
+      "2026-11-21T14:30:00",
     );
   });
 
-  test("the reminder time is the wall-clock time on a day the clocks change", (): void => {
+  test("the time of day is the wall-clock time on a day the clocks change", (): void => {
     // Only tells something in a zone with daylight saving time, e.g. under
     // `TZ=America/New_York`, where 2027-03-14 has 23 hours and 2027-11-07
     // has 25. Elsewhere these are ordinary days.

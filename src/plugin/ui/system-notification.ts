@@ -1,7 +1,6 @@
 import { t } from "i18n";
 import type { ReadOnlyReference } from "model/ref";
 import type { Reminder } from "model/reminder";
-import { latersFor } from "model/time";
 import type { Later } from "model/time";
 import { Platform } from "obsidian";
 import { electron } from "./electron";
@@ -32,7 +31,9 @@ export class SystemNotifier {
     new Map();
 
   constructor(
-    private laters: ReadOnlyReference<Array<Later>>,
+    // The snooze options offered for a reminder, already narrowed to what
+    // can be written to it.
+    private latersFor: (reminder: Reminder) => Array<Later>,
     private openNoteOnReminderClick: ReadOnlyReference<boolean>,
     private keepSystemNotificationOnScreen: ReadOnlyReference<boolean>,
     // Invoked when the user interacts with a non-alert-only notification in
@@ -114,7 +115,7 @@ export class SystemNotifier {
       // Rendered on macOS and, since Electron 40, on Windows
       {
         const laters = systemNotificationLaters(
-          latersFor(reminder.isDateOnlyNote(), this.laters.value),
+          this.latersFor(reminder),
           Platform.isWin,
           this.keepSystemNotificationOnScreen.value,
         );
