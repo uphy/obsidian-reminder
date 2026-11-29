@@ -1,6 +1,6 @@
 import type ReminderPlugin from "main";
 import { Content } from "model/content";
-import type { ReminderTodoEdit } from "model/content";
+import type { ReminderTodoEdit, ReminderUpdateResult } from "model/content";
 import { isPathExcluded } from "model/exclusion";
 import type { Reminder, Reminders } from "model/reminder";
 import type { DateTime } from "model/time";
@@ -10,7 +10,7 @@ export class ReminderPluginFileSystem {
   // The last pending `updateReminder()` per file. Each update waits for the
   // previous one on the same file, so it reads the text the previous one
   // wrote instead of overwriting it with an edit of the older text.
-  private pendingUpdates = new Map<string, Promise<boolean>>();
+  private pendingUpdates = new Map<string, Promise<ReminderUpdateResult>>();
 
   constructor(
     private vault: Vault,
@@ -136,17 +136,18 @@ export class ReminderPluginFileSystem {
    * been read before the file last changed (see `Content.updateReminder`).
    *
    * @param expectedTime the time the line held when the reminder was shown
-   * @returns whether the line was found and written
+   * @returns whether the line was found and written, and if not, why
    */
   updateReminder(
     reminder: Reminder,
     edit: ReminderTodoEdit,
     expectedTime: DateTime,
-  ): Promise<boolean> {
+  ): Promise<ReminderUpdateResult> {
     const path = reminder.file;
-    const previous = this.pendingUpdates.get(path) ?? Promise.resolve(true);
+    const previous: Promise<unknown> =
+      this.pendingUpdates.get(path) ?? Promise.resolve();
     const update = previous
-      .catch(() => false)
+      .catch(() => undefined)
       .then(() => this.writeReminder(reminder, edit, expectedTime));
     this.pendingUpdates.set(path, update);
     const forget = () => {
@@ -162,17 +163,18 @@ export class ReminderPluginFileSystem {
     reminder: Reminder,
     edit: ReminderTodoEdit,
     expectedTime: DateTime,
-  ): Promise<boolean> {
+  ): Promise<ReminderUpdateResult> {
     const file = this.vault.getAbstractFileByPath(reminder.file);
     if (!(file instanceof TFile)) {
       console.error("file is not instance of TFile: %o", file);
-      return false;
+      return "missing";
     }
     const content = new Content(file.path, await this.vault.read(file));
-    if (!(await content.updateReminder(reminder, edit, expectedTime))) {
-      return false;
+    const result = await content.updateReminder(reminder, edit, expectedTime);
+    if (result !== "written") {
+      return result;
     }
     await this.vault.modify(file, content.getContent());
-    return true;
+    return result;
   }
 }

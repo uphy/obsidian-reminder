@@ -1,5 +1,5 @@
 import { t } from "i18n";
-import type { ReminderTodoEdit } from "model/content";
+import type { ReminderTodoEdit, ReminderUpdateResult } from "model/content";
 import { noteNameOf } from "model/note/reader";
 import type { Reminder } from "model/reminder";
 import type { DateTime } from "model/time";
@@ -10,13 +10,13 @@ export interface LineReminderDeps {
    * Writes `edit` to the line of `reminder` if the line still holds
    * `expectedTime` (`ReminderPluginFileSystem.updateReminder`).
    *
-   * @returns whether the line was found and written
+   * @returns whether the line was found and written, and if not, why
    */
   write(
     reminder: Reminder,
     edit: ReminderTodoEdit,
     expectedTime: DateTime,
-  ): Promise<boolean>;
+  ): Promise<ReminderUpdateResult>;
   /** Reads the reminders of the file at `path` again. */
   reload(path: string): Promise<void>;
   /** Shows `message` to the user (an Obsidian `Notice`). */
@@ -28,7 +28,7 @@ export type LineReminderAction =
   | { type: "done"; shownTime: DateTime }
   | { type: "snooze"; shownTime: DateTime; time: DateTime };
 
-export type LineWriteResult = "applied" | "stale" | "failed";
+export type LineWriteResult = "applied" | "stale" | "refused" | "failed";
 
 /**
  * Writes "Done" / "Snooze" of a line reminder to its task line.
@@ -41,9 +41,11 @@ export type LineWriteResult = "applied" | "stale" | "failed";
  * in-memory reminder optimistically (removed it on "Done", moved its time on
  * "Snooze"), and no write means no `modify` event would ever correct it.
  *
- * A write that throws is reported but not followed by a reload: reading the
- * unchanged line back would notify the same reminder again within seconds,
- * for a cause a retry from the notification would not fix.
+ * A write that throws, or a line whose format can't apply the action (e.g.
+ * "Done" on a Tasks recurring task whose series has ended), is reported but
+ * not followed by a reload: reading the unchanged line back would notify the
+ * same reminder again within seconds, for a cause a retry from the
+ * notification would not fix.
  */
 export async function applyLineAction(
   deps: LineReminderDeps,
@@ -56,9 +58,13 @@ export async function applyLineAction(
       : { checked: false, time: action.time };
   let result: LineWriteResult;
   try {
-    result = (await deps.write(reminder, edit, action.shownTime))
-      ? "applied"
-      : "stale";
+    const written = await deps.write(reminder, edit, action.shownTime);
+    result =
+      written === "written"
+        ? "applied"
+        : written === "missing"
+          ? "stale"
+          : "refused";
   } catch (e) {
     console.error("Failed to update the reminder: reminder=%o", reminder, e);
     result = "failed";
@@ -66,22 +72,42 @@ export async function applyLineAction(
   if (result === "applied") {
     return result;
   }
-  const file = noteNameOf(reminder.file);
-  deps.notify(
-    result === "failed"
-      ? t("Could not update the reminder in {file}", { file })
-      : action.type === "done"
-        ? t(
-            '"{title}" in {file} changed after the reminder was shown, so "Done" was not recorded',
-            { title: reminder.title, file },
-          )
-        : t(
-            '"{title}" in {file} changed after the reminder was shown, so "Snooze" was not recorded',
-            { title: reminder.title, file },
-          ),
-  );
+  deps.notify(noticeOf(result, reminder, action));
   if (result === "stale") {
     await deps.reload(reminder.file);
   }
   return result;
+}
+
+function noticeOf(
+  result: Exclude<LineWriteResult, "applied">,
+  reminder: Reminder,
+  action: LineReminderAction,
+): string {
+  const file = noteNameOf(reminder.file);
+  const params = { title: reminder.title, file };
+  switch (result) {
+    case "failed":
+      return t("Could not update the reminder in {file}", { file });
+    case "refused":
+      return action.type === "done"
+        ? t(
+            '"{title}" in {file} could not be updated, so "Done" was not recorded',
+            params,
+          )
+        : t(
+            '"{title}" in {file} could not be updated, so "Snooze" was not recorded',
+            params,
+          );
+    case "stale":
+      return action.type === "done"
+        ? t(
+            '"{title}" in {file} changed after the reminder was shown, so "Done" was not recorded',
+            params,
+          )
+        : t(
+            '"{title}" in {file} changed after the reminder was shown, so "Snooze" was not recorded',
+            params,
+          );
+  }
 }

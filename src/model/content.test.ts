@@ -1,4 +1,5 @@
 import { Content } from "model/content";
+import type { ReminderUpdateResult } from "model/content";
 import { setReminderFormatConfig } from "model/format";
 import {
   ReminderFormatConfig,
@@ -40,7 +41,7 @@ async function update(
   reminder: Reminder,
   edit: { checked: boolean; time?: DateTime },
   expectedTime?: DateTime,
-): Promise<{ written: boolean; text: string }> {
+): Promise<{ written: ReminderUpdateResult; text: string }> {
   const content = new Content(FILE, text);
   const written = await content.updateReminder(reminder, edit, expectedTime);
   return { written, text: content.getContent() };
@@ -64,9 +65,9 @@ describe("Content#updateReminder()", (): void => {
     });
 
     expect([first.written, second.written, third.written]).toEqual([
-      true,
-      true,
-      true,
+      "written",
+      "written",
+      "written",
     ]);
     expect(third.text).toBe(
       lines(
@@ -101,7 +102,7 @@ describe("Content#updateReminder()", (): void => {
     );
 
     expect(result).toEqual({
-      written: true,
+      written: "written",
       text: lines(
         "- [ ] added (@2026-01-01 10:00)",
         "- [ ] a (@2026-01-01 10:00)",
@@ -116,7 +117,7 @@ describe("Content#updateReminder()", (): void => {
 
     const result = await update(text, shown.get("a")!, { checked: true });
 
-    expect(result).toEqual({ written: false, text });
+    expect(result).toEqual({ written: "missing", text });
   });
 
   test("writes nothing when the task now holds another time", async (): Promise<void> => {
@@ -125,7 +126,7 @@ describe("Content#updateReminder()", (): void => {
 
     const result = await update(text, shown.get("a")!, { checked: true });
 
-    expect(result).toEqual({ written: false, text });
+    expect(result).toEqual({ written: "missing", text });
   });
 
   test("leaves an already completed line with the same title and time alone", async (): Promise<void> => {
@@ -134,7 +135,7 @@ describe("Content#updateReminder()", (): void => {
 
     const result = await update(text, shown.get("a")!, { checked: true });
 
-    expect(result).toEqual({ written: false, text });
+    expect(result).toEqual({ written: "missing", text });
   });
 
   test("of identical tasks, edits the one on the reminder's row, else the nearest", async (): Promise<void> => {

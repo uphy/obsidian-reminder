@@ -312,6 +312,10 @@ export const zhCN: Record<string, string> = {
     "{file} 中的“{title}”在提醒显示后已更改，因此未记录“完成”",
   '"{title}" in {file} changed after the reminder was shown, so "Snooze" was not recorded':
     "{file} 中的“{title}”在提醒显示后已更改，因此未记录“稍后提醒”",
+  '"{title}" in {file} could not be updated, so "Done" was not recorded':
+    "无法更新 {file} 中的“{title}”，因此未记录“完成”",
+  '"{title}" in {file} could not be updated, so "Snooze" was not recorded':
+    "无法更新 {file} 中的“{title}”，因此未记录“稍后提醒”",
   '"{property}" in {file} holds a value that is not a date, so "Done" was not recorded':
     "{file} 中的“{property}”不是日期，未能记录“完成”",
   "Property name": "属性名称",

@@ -331,6 +331,10 @@ export const ja: Record<string, string> = {
     "{file} の「{title}」が通知の後に変わったため、「完了」を記録しませんでした",
   '"{title}" in {file} changed after the reminder was shown, so "Snooze" was not recorded':
     "{file} の「{title}」が通知の後に変わったため、「スヌーズ」を記録しませんでした",
+  '"{title}" in {file} could not be updated, so "Done" was not recorded':
+    "{file} の「{title}」を更新できなかったため、「完了」を記録しませんでした",
+  '"{title}" in {file} could not be updated, so "Snooze" was not recorded':
+    "{file} の「{title}」を更新できなかったため、「スヌーズ」を記録しませんでした",
   '"{property}" in {file} holds a value that is not a date, so "Done" was not recorded':
     "{file} の「{property}」に日付でない値が入っているため、「完了」を記録できませんでした",
   "Property name": "プロパティの名前",

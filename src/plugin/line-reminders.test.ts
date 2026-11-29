@@ -1,3 +1,8 @@
+import {
+  changeReminderFormat,
+  reminderPluginReminderFormat,
+  tasksPluginReminderFormat,
+} from "model/format";
 import { Reminders } from "model/reminder";
 import type { Reminder } from "model/reminder";
 import { DateTime } from "model/time";
@@ -138,6 +143,36 @@ describe("applyLineAction()", (): void => {
     expect(result).toBe("applied");
     expect(s.text()).toBe("- [ ] Task (@2025-07-02)\n");
     expect(s.notices).toEqual([]);
+  });
+
+  test('"Done" the format can\'t apply to an unchanged line is reported without reading the line back', async (): Promise<void> => {
+    changeReminderFormat([tasksPluginReminderFormat]);
+    const spy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // The series has ended, so there is no next occurrence to insert and
+      // the Tasks format refuses to complete the line.
+      const initial =
+        "- [ ] Daily report 🔁 every day until 2025-07-01 📅 2025-07-01\n";
+      const s = await setup(initial);
+      const shown = s.shown();
+
+      const result = await s.apply(shown, {
+        type: "done",
+        shownTime: shown.time,
+      });
+
+      expect(result).toBe("refused");
+      expect(s.text()).toBe(initial);
+      // Not "changed after the reminder was shown": nothing changed.
+      expect(s.notices).toEqual([
+        '"Daily report" in Tasks could not be updated, so "Done" was not recorded',
+      ]);
+      // Reading the unchanged line back would notify it again within seconds.
+      expect(s.reloads).toEqual([]);
+    } finally {
+      spy.mockRestore();
+      changeReminderFormat([reminderPluginReminderFormat]);
+    }
   });
 
   test("a write that throws is reported without reading the line back", async (): Promise<void> => {
