@@ -197,6 +197,8 @@ reminder-repeat: every month
 
 The rule is the same text the [Tasks plugin format](/guide/interop-tasks.html) accepts after 🔁: `every day`, `every week on Monday`, `every 2 weeks`, `every month`, `every month on the 1st`, `every year`, with an optional `until 2027-12-31`. Add `when done` (`every week when done`) to count from the day you press **Done** instead of from the reminder's date.
 
+A reminder with a time can also repeat within a day, with `every hour`, `every 12 hours` or `every 30 minutes`. **Done** then moves it to the first occurrence after the moment you press it, on the original schedule; with `when done` the interval is counted from that moment.
+
 **Done** on a repeating reminder records the handled time in `reminder-done`, as always, and moves `reminder` to the next occurrence:
 
 ```markdown

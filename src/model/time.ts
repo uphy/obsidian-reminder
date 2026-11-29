@@ -201,15 +201,16 @@ export function inYears(years: number): later {
   return add(years, "years");
 }
 
+/**
+ * The next date that falls on `weekday` (0 = Sunday … 6 = Saturday, as in
+ * `moment().day()`), always after today: picking "Next Monday" on a Monday
+ * gives the Monday a week later.
+ */
 export function nextWeekday(weekday: number): later {
   return () => {
     const today = moment();
-
-    if (today.isoWeekday() <= weekday) {
-      return new DateTime(today.isoWeekday(weekday), false);
-    } else {
-      return new DateTime(today.add(1, "weeks").isoWeekday(weekday), false);
-    }
+    const days = (weekday - today.day() + 7) % 7 || 7;
+    return new DateTime(today.add(days, "days"), false);
   };
 }
 

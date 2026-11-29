@@ -281,4 +281,70 @@ describe("nextOccurrence()", (): void => {
       expect(next!.getMilliseconds()).toBe(123);
     });
   });
+  describe("rules that repeat within a day", (): void => {
+    const at = (text: string): DateTime => new DateTime(moment(text), true);
+    const fmt = (d: Date | undefined): string =>
+      moment(d).format("YYYY-MM-DD HH:mm");
+
+    test("every hour, completed hours late, lands after now", (): void => {
+      const next = nextOccurrence(
+        "every hour",
+        moment("2026-07-01 10:00"),
+        at("2026-07-01 15:20"),
+      );
+      expect(fmt(next)).toBe("2026-07-01 16:00");
+    });
+
+    test("every hour, completed ahead of time, is an hour after dtStart", (): void => {
+      const next = nextOccurrence(
+        "every hour",
+        moment("2026-07-01 10:00"),
+        at("2026-07-01 09:30"),
+      );
+      expect(fmt(next)).toBe("2026-07-01 11:00");
+    });
+
+    test("every hour, completed on the hour, skips the current one", (): void => {
+      const next = nextOccurrence(
+        "every hour",
+        moment("2026-07-01 10:00"),
+        at("2026-07-01 15:00"),
+      );
+      expect(fmt(next)).toBe("2026-07-01 16:00");
+    });
+
+    test("every 12 hours keeps dtStart's phase and lands after now", (): void => {
+      const dtStart = moment("2026-07-01 09:00");
+      expect(
+        fmt(nextOccurrence("every 12 hours", dtStart, at("2026-07-01 08:00"))),
+      ).toBe("2026-07-01 21:00");
+      expect(
+        fmt(nextOccurrence("every 12 hours", dtStart, at("2026-07-01 15:00"))),
+      ).toBe("2026-07-01 21:00");
+      expect(
+        fmt(nextOccurrence("every 12 hours", dtStart, at("2026-07-01 22:00"))),
+      ).toBe("2026-07-02 09:00");
+      expect(
+        fmt(nextOccurrence("every 12 hours", dtStart, at("2026-07-03 10:00"))),
+      ).toBe("2026-07-03 21:00");
+    });
+
+    test("every 30 minutes lands after now", (): void => {
+      const next = nextOccurrence(
+        "every 30 minutes",
+        moment("2026-07-01 10:00"),
+        at("2026-07-01 10:45"),
+      );
+      expect(fmt(next)).toBe("2026-07-01 11:00");
+    });
+
+    test("every 2 hours when done counts from now", (): void => {
+      const next = nextOccurrence(
+        "every 2 hours when done",
+        moment("2026-07-01 10:00"),
+        at("2026-07-01 15:20"),
+      );
+      expect(fmt(next)).toBe("2026-07-01 17:20");
+    });
+  });
 });

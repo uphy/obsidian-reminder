@@ -5,6 +5,7 @@ import {
   Time,
   defaultLaters,
   latersFor,
+  nextWeekday,
   parseLater,
   parseLaters,
 } from "model/time";
@@ -183,5 +184,60 @@ describe("latersFor()", () => {
   test("any other reminder is offered every option", () => {
     const laters = defaultLaters();
     expect(latersFor(false, laters)).toBe(laters);
+  });
+});
+
+describe("nextWeekday()", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  // 2026-11-29 is a Sunday; the week runs through Saturday 2026-12-05.
+  const week = [
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+  ];
+  const names = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+
+  week.forEach((today, todayIndex) => {
+    names.forEach((name, weekday) => {
+      test(`on ${names[todayIndex]}, next ${name} is within the next 7 days`, () => {
+        jest.useFakeTimers({ now: moment(`${today} 10:00`).toDate() });
+        const time = nextWeekday(weekday)();
+        expect(time.hasTimePart).toBe(false);
+        expect(time.moment().day()).toBe(weekday);
+        const days = time.moment().diff(moment(today), "days");
+        expect(days).toBeGreaterThanOrEqual(1);
+        expect(days).toBeLessThanOrEqual(7);
+      });
+    });
+  });
+
+  test("on a Monday, next Monday is a week later", () => {
+    jest.useFakeTimers({ now: moment("2026-11-30 10:00").toDate() });
+    expect(nextWeekday(1)().format("YYYY-MM-DD")).toBe("2026-12-07");
+  });
+
+  test("on a Sunday, next Sunday is a week later", () => {
+    jest.useFakeTimers({ now: moment("2026-11-29 10:00").toDate() });
+    expect(nextWeekday(0)().format("YYYY-MM-DD")).toBe("2026-12-06");
+  });
+
+  test("on a Saturday, next Sunday is the next day", () => {
+    jest.useFakeTimers({ now: moment("2026-12-05 23:30").toDate() });
+    expect(nextWeekday(0)().format("YYYY-MM-DD")).toBe("2026-12-06");
   });
 });
