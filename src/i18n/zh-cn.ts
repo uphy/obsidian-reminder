@@ -237,7 +237,7 @@ export const zhCN: Record<string, string> = {
   "Show quick date picks": "显示快捷日期选项",
   "Show calendar": "显示日历",
   "Time:": "时间：",
-  "Filter...": "筛选…",
+  'Filter, or type "in 20 minutes"': "筛选，或输入“in 20 minutes”",
 
   // --- Snooze options -----------------------------------------------------
   "In {count} {unit}": "{count} {unit}后",
@@ -253,9 +253,6 @@ export const zhCN: Record<string, string> = {
   months: "个月",
   year: "年",
   years: "年",
-  "In 30 minutes": "30 分钟后",
-  "In 1 hours": "1 小时后",
-  "In 3 hours": "3 小时后",
   "Next week": "下周",
   "Next month": "下个月",
   "Next year": "明年",

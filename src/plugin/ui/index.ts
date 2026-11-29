@@ -93,6 +93,7 @@ export class ReminderPluginUI {
       plugin.settings.primaryFormat,
       plugin.settings.convertNonTaskLines,
       plugin.settings.weekStart,
+      plugin.settings.laters,
     );
     this.editDetector = new EditDetector(plugin.settings.editDetectionSec);
     this.reminderNotifier = new ReminderNotifier(

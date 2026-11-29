@@ -142,6 +142,7 @@ class NoteReminderModal extends Modal {
         properties: this.sources.map((source) => source.property),
         states,
         reminders: this.plugin.reminders,
+        laters: this.plugin.settings.laters.value,
         timeStep: this.plugin.settings.reminderTimeStep.value,
         weekStart: Number(this.plugin.settings.weekStart.value),
         onSave: (property: string, edit: PropertyReminderEdit) => {

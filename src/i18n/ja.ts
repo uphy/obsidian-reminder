@@ -254,7 +254,7 @@ export const ja: Record<string, string> = {
   "Show quick date picks": "よく使う日付を表示",
   "Show calendar": "カレンダーを表示",
   "Time:": "時刻:",
-  "Filter...": "絞り込み…",
+  'Filter, or type "in 20 minutes"': "絞り込み、または「in 20 minutes」と入力",
 
   // --- Snooze options -----------------------------------------------------
   "In {count} {unit}": "{count}{unit}後",
@@ -270,9 +270,6 @@ export const ja: Record<string, string> = {
   months: "か月",
   year: "年",
   years: "年",
-  "In 30 minutes": "30分後",
-  "In 1 hours": "1時間後",
-  "In 3 hours": "3時間後",
   "Next week": "来週",
   "Next month": "来月",
   "Next year": "来年",

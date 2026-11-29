@@ -94,6 +94,16 @@ This popup trigger `(@` can be changed with [calendar popup trigger](/setting/#c
 
 In this popup, you can select date and time by calendar and time picker dropdown.
 
+#### Quick picks
+
+Click the clock icon at the top right of the calendar, or press <kbd>+</kbd> while the calendar has focus, to switch to a list of quick picks. Picking one writes the absolute date and time it stands for, e.g. `(@2026-11-29 10:20)` for `In 20 minutes` at 10:00.
+
+- The list is the [Remind me later](/setting/#remind-me-later) setting, the same options as snoozing a notification.
+- Type into the filter box to narrow the list down. <kbd>Up</kbd>/<kbd>Down</kbd> move the selection, <kbd>Enter</kbd> picks it, and <kbd>Esc</kbd> goes back to the calendar.
+- A time that isn't in the list can be typed in the same words as the setting: `in 20 minutes`, `in 2 hours`, `in 3 days`, `next friday`, `tomorrow`. It appears at the top of the list as soon as it can be read, so <kbd>Enter</kbd> picks it.
+
+The markdown always gets an absolute time, never the words typed: a relative time would change meaning depending on when it was read, and other devices and plugins couldn't read it.
+
 #### Keybindings
 
 You can use keyboard to select date and time.

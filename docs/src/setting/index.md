@@ -24,6 +24,7 @@ Step of time for reminder time.
 ### Remind me later
 
 You can change the options shown in the `Snooze` dropdown of the [notification](/guide/notification.html) popup, and as buttons on the system notification.
+The same options are listed as quick picks in the [calendar popup](/guide/set-reminders.html#quick-picks).
 
 - Type: `string`
 - Format: Line-separated following options

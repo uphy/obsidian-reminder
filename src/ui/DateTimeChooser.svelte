@@ -4,13 +4,16 @@
   import { setIcon } from "obsidian";
   import { tick } from "svelte";
   import type { Reminders } from "model/reminder";
-  import { DateTime, type Later, defaultLaters } from "model/time";
+  import { DateTime, type Later, quickPicks } from "model/time";
   import CalendarView from "./Calendar.svelte";
   import TimePicker from "./TimePicker.svelte";
   import ReminderListByDate from "./ReminderListByDate.svelte";
 
   export let reminders: Reminders;
   export let onSelect: (time: DateTime) => void;
+  // The quick-pick options: the "Remind me later" setting, so the chooser
+  // offers the same choices as snoozing a notification.
+  export let laters: Array<Later>;
   export let timeStep = 15;
   export let weekStart = 0;
   // When set, pre-initializes the calendar (and, if it has a time part, the
@@ -46,9 +49,8 @@
     setIcon(modeToggleIconEl, mode === "calendar" ? "clock" : "calendar");
   }
 
-  $: filteredLaters = defaultLaters().filter((later) =>
-    later.label.toLowerCase().includes(filterQuery.toLowerCase()),
-  );
+  // Typing an option that isn't listed ("in 20 minutes") offers it too.
+  $: filteredLaters = quickPicks(laters, filterQuery);
   // Reset the highlighted item whenever the filter text changes.
   $: if (filterQuery !== undefined) {
     selectedIndex = 0;
@@ -209,7 +211,7 @@
       <input
         type="text"
         class="dtchooser-quick-pick-filter"
-        placeholder={t("Filter...")}
+        placeholder={t('Filter, or type "in 20 minutes"')}
         bind:value={filterQuery}
         bind:this={filterInputEl}
         on:keydown={handleFilterKeyDown}
