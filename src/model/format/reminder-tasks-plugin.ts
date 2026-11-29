@@ -142,12 +142,25 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     if (range == null || token == null) {
       return { start: 0, end: 0 };
     }
-    // `token.text` may carry a trailing separator space that actually
-    // belongs before the *next* token (see `splitBySymbol`); trim it so the
-    // span covers exactly the rendered time text (symbol + value) and
-    // nothing past it. Note this is not simply `range.end - 1`: when the
-    // reminder symbol is the last token in the line, there is no trailing
-    // separator to trim at all.
+    // The token runs to the next symbol this plugin knows, so it may carry
+    // prose, tags or another format's reminder after the date (see
+    // `getDate`). End the span at the date that was actually read, so it
+    // covers exactly the time text (symbol + value): the composite format
+    // compares spans to tell whether two formats read the same text.
+    const leadingSpace = token.text.length - token.text.trimStart().length;
+    const value = token.text.slice(leadingSpace);
+    for (const candidate of TasksPluginReminderModel.leadingCandidates(value)) {
+      if (this.parseExactDate(symbol, candidate) !== null) {
+        return {
+          start: range.start,
+          end:
+            range.start + token.symbol.length + leadingSpace + candidate.length,
+        };
+      }
+    }
+    // No date (e.g. a raw time was written): cover the whole token, trimmed
+    // of the trailing separator space that belongs before the *next* token
+    // (see `splitBySymbol`).
     const trimmedTextLength = token.text.replace(/\s+$/, "").length;
     return {
       start: range.start,

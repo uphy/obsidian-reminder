@@ -46,6 +46,8 @@ When a recurring reminder is completed (via the [notification's "Done"](/guide/n
 
 The next occurrence keeps the original weekday or day of the month from the current reminder date. Append `when done` to the rule (e.g. `🔁every week when done`) to compute the next occurrence from the completion date instead.
 
+A reminder with a time can also repeat within a day, e.g. `🔁every hour`, `🔁every 12 hours` or `🔁every 30 minutes`. Its next occurrence is the first one after the moment it is completed, so it is never already in the past, and it stays on the original schedule: a reminder at 10:00 with `every hour`, completed at 15:20, comes back at 16:00. With `when done` (`🔁every 2 hours when done`) it is counted from the completion time instead, giving 17:20.
+
 ::: tip
 Snoozing ("Snooze") re-anchors the series: the next occurrence after completion is computed from the snoozed time, not the original one.
 :::

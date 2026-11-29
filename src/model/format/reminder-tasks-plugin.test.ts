@@ -741,6 +741,24 @@ describe("TasksPluginReminderModel - duplicated symbol: the dated token wins", (
       "📅 2026-08-20",
     );
   });
+  test("computeSpan() ends at the date, not at prose after it", (): void => {
+    const parsed = TasksPluginReminderModel.parse(
+      "Task 📅 2023-03-22 [reminder:: 2023-03-21T10:00]",
+    );
+    const span = parsed.computeSpan();
+    expect(parsed.toMarkdown().slice(span.start, span.end)).toBe(
+      "📅 2023-03-22",
+    );
+  });
+  test("computeSpan() keeps the time of a due date with a time part", (): void => {
+    const parsed = TasksPluginReminderModel.parse(
+      "Task 📅 2023-03-22 10:00 #mytag",
+    );
+    const span = parsed.computeSpan();
+    expect(parsed.toMarkdown().slice(span.start, span.end)).toBe(
+      "📅 2023-03-22 10:00",
+    );
+  });
   test("⏳ via fallback: prose ⏳ does not shadow the scheduled date", (): void => {
     const parsed = TasksPluginReminderModel.parse(
       "task ⏳ soon ⏳ 2026-08-20",

@@ -26,6 +26,9 @@ export function isValidRecurrence(recurrence: string): boolean {
  * By default, recurrence is anchored to `dtStart` (preserving its weekday /
  * day of month / month of year) and advances past `now`. When `recurrence`
  * includes `when done`, the series is re-anchored to `now`'s date instead.
+ * Rules that repeat within a day (hours, minutes) advance past `now` itself
+ * rather than past `dtStart`'s time of day on `now`'s date, and with
+ * `when done` they are re-anchored to `now` (to the minute).
  *
  * Both `dtStart` and the moment inside `now` are cloned on entry: neither
  * argument is mutated by this function.
@@ -73,14 +76,27 @@ export function nextOccurrence(
     millisecond: dtStart.get("millisecond"),
   };
 
+  // Rules that repeat within a day (`every hour`, `every 12 hours`,
+  // `every 30 minutes`) look for the next occurrence after `now` itself.
+  // Moving `now` to `dtStart`'s time of day would land earlier today, and
+  // the next occurrence after that can already be in the past.
+  const subDaily =
+    rruleOptions.freq === RRule.HOURLY ||
+    rruleOptions.freq === RRule.MINUTELY ||
+    rruleOptions.freq === RRule.SECONDLY;
+
   let anchor: Moment;
   let afterDate: Moment;
   if (isWhenDone) {
-    anchor = now.moment().clone().set(timeOfDay);
+    anchor = subDaily
+      ? now.moment().clone().set({ second: 0, millisecond: 0 })
+      : now.moment().clone().set(timeOfDay);
     afterDate = anchor.clone();
   } else {
     anchor = dtStart.clone();
-    afterDate = now.moment().clone().set(timeOfDay);
+    afterDate = subDaily
+      ? now.moment().clone()
+      : now.moment().clone().set(timeOfDay);
     if (afterDate.isBefore(anchor)) {
       afterDate = anchor.clone();
     }
