@@ -6,6 +6,8 @@ import DateTimeChooser from "ui/DateTimeChooser.svelte";
 
 class DateTimeChooserModal extends Modal {
   private selected?: DateTime;
+  // Destroyed in `onClose()`, so a closed chooser doesn't stay mounted.
+  private component?: DateTimeChooser;
 
   constructor(
     app: App,
@@ -28,7 +30,7 @@ class DateTimeChooserModal extends Modal {
       targetElement = this.containerEl;
     }
 
-    new DateTimeChooser({
+    this.component = new DateTimeChooser({
       target: targetElement,
       props: {
         onSelect: (time: DateTime) => {
@@ -48,6 +50,8 @@ class DateTimeChooserModal extends Modal {
   }
 
   override onClose() {
+    this.component?.$destroy();
+    this.component = undefined;
     if (this.selected != null) {
       this.onSelect(this.selected);
     } else {

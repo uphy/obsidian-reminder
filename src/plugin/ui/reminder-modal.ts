@@ -15,6 +15,12 @@ export class NotificationModal extends Modal {
   // `actions.mute()` (single mute) is skipped -- muting all already covers
   // this reminder, so the single mute would be redundant.
   private mutingAll: boolean = false;
+  // Destroyed in `onClose()`. `ReminderView` registers a window-level
+  // keydown listener (its Alt/Ctrl shortcuts); emptying `contentEl` only
+  // removes the DOM, so without `$destroy()` a closed modal kept receiving
+  // those shortcuts -- and, as it stops propagation, took them from the
+  // popup that is actually open.
+  private component?: ReminderView;
 
   constructor(
     app: App,
@@ -32,7 +38,7 @@ export class NotificationModal extends Modal {
     this.reminder.beingDisplayed = true;
 
     const { contentEl } = this;
-    new ReminderView({
+    this.component = new ReminderView({
       target: contentEl,
       props: {
         reminder: this.reminder,
@@ -75,8 +81,9 @@ export class NotificationModal extends Modal {
     // Unset the reminder from being displayed. This lets other parts of the
     // plugin continue.
     this.reminder.beingDisplayed = false;
-    const { contentEl } = this;
-    contentEl.empty();
+    this.component?.$destroy();
+    this.component = undefined;
+    this.contentEl.empty();
     if (this.pausingAll) {
       // Skip `actions.mute()`: pausing suppresses notifications globally
       // without muting this specific reminder.
