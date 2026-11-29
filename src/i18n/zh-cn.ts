@@ -308,6 +308,10 @@ export const zhCN: Record<string, string> = {
     "此名称已被列表中另一个属性用于记录完成或标题。",
   Remove: "删除",
   "Could not update the reminder in {file}": "无法更新 {file} 中的提醒",
+  '"{title}" in {file} changed after the reminder was shown, so "Done" was not recorded':
+    "{file} 中的“{title}”在提醒显示后已更改，因此未记录“完成”",
+  '"{title}" in {file} changed after the reminder was shown, so "Snooze" was not recorded':
+    "{file} 中的“{title}”在提醒显示后已更改，因此未记录“稍后提醒”",
   '"{property}" in {file} holds a value that is not a date, so "Done" was not recorded':
     "{file} 中的“{property}”不是日期，未能记录“完成”",
   "Property name": "属性名称",
