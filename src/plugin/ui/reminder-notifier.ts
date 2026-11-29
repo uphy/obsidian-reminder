@@ -3,6 +3,8 @@ import type { Reminder } from "model/reminder";
 import { latersFor } from "model/time";
 import type { Later } from "model/time";
 import type { App } from "obsidian";
+import { chooseNotificationSurfaces } from "./notification-surfaces";
+import type { NotificationTrigger } from "./notification-surfaces";
 import type { ReminderActions } from "./reminder-actions";
 import { NotificationModal } from "./reminder-modal";
 import { ReminderToastManager } from "./reminder-toast";
@@ -53,21 +55,28 @@ export class ReminderNotifier {
     this.systemNotifier.sync(currentKeys);
   }
 
-  public show(reminder: Reminder, actions: ReminderActions) {
-    if (!this.isSystemNotification()) {
+  /**
+   * `trigger` says why the reminder is shown; a click in the reminder list
+   * always uses the in-app popup (see `chooseNotificationSurfaces()`).
+   */
+  public show(
+    reminder: Reminder,
+    actions: ReminderActions,
+    trigger: NotificationTrigger = "scheduled",
+  ) {
+    const surfaces = chooseNotificationSurfaces({
+      trigger,
+      systemNotificationAvailable: this.systemNotifier.isAvailable(),
+      useSystemNotification: this.useSystemNotification.value,
+      showPopupWithSystemNotification:
+        this.showPopupWithSystemNotification.value,
+    });
+    if (surfaces.builtin) {
       this.showBuiltinReminder(reminder, actions);
-      return;
     }
-
-    const showBothSurfaces = this.showPopupWithSystemNotification.value;
-    if (showBothSurfaces) {
-      // The popup is the single owner of the reminder's lifecycle in this
-      // mode, so the system notification must not also wire up mute/done
-      // actions -- otherwise both surfaces would fire onDone/onMute for the
-      // same reminder. It is shown as an alert only.
-      this.showBuiltinReminder(reminder, actions);
+    if (surfaces.system !== "none") {
+      this.systemNotifier.show(reminder, actions, surfaces.system === "alert");
     }
-    this.systemNotifier.show(reminder, actions, showBothSurfaces);
   }
 
   private showBuiltinReminder(reminder: Reminder, actions: ReminderActions) {
@@ -83,12 +92,5 @@ export class ReminderNotifier {
       actions,
       this.focusDoneButtonOnPopup.value,
     ).open();
-  }
-
-  private isSystemNotification() {
-    if (!this.systemNotifier.isAvailable()) {
-      return false;
-    }
-    return this.useSystemNotification.value;
   }
 }
