@@ -1,6 +1,10 @@
 import {
+  HOVER_LINK_SOURCE,
+  HOVER_POPOVER_CLASS,
   type MarkdownLinkOpener,
+  createHoverParent,
   handleMarkdownLinkClick,
+  markdownLinkHover,
   markdownLinkTarget,
   tagSearchQuery,
 } from "./markdown-link";
@@ -233,5 +237,80 @@ describe("handleMarkdownLinkClick()", (): void => {
     expect(opener.calls).toEqual([]);
     expect(evt.defaultPrevented).toBe(false);
     expect(rowClicked).toBe(false);
+  });
+});
+
+describe("markdownLinkHover()", (): void => {
+  function mouseover(el: Element): MouseEvent {
+    const evt = new MouseEvent("mouseover", { bubbles: true });
+    Object.defineProperty(evt, "target", { value: el });
+    return evt;
+  }
+
+  test("hovering an internal link asks for a preview of the link target", (): void => {
+    const root = renderedTitle();
+    const link = anchor(root, ".internal-link");
+    const hoverParent = createHoverParent();
+    const evt = mouseover(link);
+    expect(markdownLinkHover(evt, root, "Tasks.md", hoverParent)).toEqual({
+      event: evt,
+      source: HOVER_LINK_SOURCE,
+      hoverParent,
+      targetEl: link,
+      linktext: "Alice",
+      sourcePath: "Tasks.md",
+    });
+  });
+
+  test("an element inside the link targets the link itself", (): void => {
+    const root = element(
+      '<span><a data-href="Alice" href="Alice" class="internal-link"><strong>her</strong></a></span>',
+    );
+    const hover = markdownLinkHover(
+      mouseover(anchor(root, "strong")),
+      root,
+      "Tasks.md",
+      createHoverParent(),
+    );
+    expect(hover?.targetEl).toBe(anchor(root, "a"));
+  });
+
+  test.each([
+    ["a tag", ".tag"],
+    ["an external link", ".external-link"],
+    ["plain text", "p"],
+  ])("hovering %s shows no preview", (_, selector): void => {
+    const root = renderedTitle();
+    expect(
+      markdownLinkHover(
+        mouseover(anchor(root, selector)),
+        root,
+        "Tasks.md",
+        createHoverParent(),
+      ),
+    ).toBeNull();
+  });
+
+  test("a link outside the rendered title shows no preview", (): void => {
+    const outer = element(
+      '<a data-href="Outer" class="internal-link"><span>Plain text</span></a>',
+    );
+    const root = anchor(outer, "span");
+    expect(
+      markdownLinkHover(mouseover(root), root, "Tasks.md", createHoverParent()),
+    ).toBeNull();
+  });
+});
+
+describe("createHoverParent()", (): void => {
+  test("marks the preview it is given so it can be raised above a modal", (): void => {
+    const parent = createHoverParent();
+    expect(parent.hoverPopover).toBeNull();
+    const hoverEl = element('<div class="hover-popover"></div>');
+    parent.hoverPopover = { hoverEl };
+    expect(parent.hoverPopover.hoverEl).toBe(hoverEl);
+    expect(hoverEl.classList.contains(HOVER_POPOVER_CLASS)).toBe(true);
+    parent.hoverPopover = null;
+    expect(parent.hoverPopover).toBeNull();
   });
 });

@@ -17,6 +17,8 @@ When you click the file name(in the above example, `Errands.md`), the reminder w
 
 Links and tags in the reminder's title work as they do in a note: clicking a link opens the linked note (hold <kbd>Ctrl</kbd>, or <kbd>Cmd</kbd> on macOS, to open it in a new tab), and clicking a tag opens search for that tag. The [toast](#toast-style) stays open so you can still act on the reminder. The [modal](#toast-style) closes, as it would cover the note, and the reminder is [muted](#mute-notification) once, as when you click the file name.
 
+Hovering a link shows a preview of the linked note, as in a note's reading view. The preview comes from the Page preview core plugin, so it needs that plugin turned on. To show it only while you hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS), turn on `Reminder` under the Page preview plugin's settings.
+
 :::tip
 Muted reminders will be in the reminder list's [Overdue section](/guide/list-reminders.html#overdue-reminders).
 :::

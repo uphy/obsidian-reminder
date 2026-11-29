@@ -3,7 +3,9 @@
   import { afterUpdate } from "svelte";
   import {
     type MarkdownLinkOpener,
+    createHoverParent,
     handleMarkdownLinkClick,
+    markdownLinkHover,
   } from "./markdown-link";
   export let sourcePath: string;
   export let markdown: string;
@@ -35,6 +37,16 @@
     }
   }
 
+  // Hovering a link shows the Page preview core plugin's preview, as it does
+  // in a note's reading view.
+  const hoverParent = createHoverParent();
+  function onMouseOver(evt: MouseEvent) {
+    const hover = markdownLinkHover(evt, span, sourcePath, hoverParent);
+    if (hover != null) {
+      window.app.workspace.trigger("hover-link", hover);
+    }
+  }
+
   afterUpdate(() => {
     span.empty();
     MarkdownRenderer.renderMarkdown(
@@ -52,11 +64,21 @@
 </script>
 
 <span>
-  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions a11y-mouse-events-have-key-events -->
   <span
     class="reminder-markdown"
     bind:this={span}
     on:click={onClick}
     on:auxclick={onClick}
+    on:mouseover={onMouseOver}
   ></span>
 </span>
+
+<style>
+  /* A preview opened from the reminder modal would be drawn under it, since
+     popovers sit on a lower layer than modals. Popovers are children of the
+     document body, hence global. */
+  :global(.hover-popover.reminder-hover-popover) {
+    z-index: calc(var(--layer-modal) + 1);
+  }
+</style>
