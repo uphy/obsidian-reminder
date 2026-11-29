@@ -22,6 +22,27 @@ export type NoteReminderOrigin = Extract<ReminderOrigin, { kind: "note" }>;
 // appear in a path or a property name, so the parts cannot run together.
 const KEY_SEPARATOR = "\u0001";
 
+/**
+ * Checks whether one title is the other with every occurrence of a single
+ * word removed, which is how adding or removing the Tasks plugin's global
+ * filter changes a title.
+ */
+function differsByOneWord(a: string, b: string): boolean {
+  const wordsA = a.split(/\s+/).filter((word) => word !== "");
+  const wordsB = b.split(/\s+/).filter((word) => word !== "");
+  const [longer, shorter] =
+    wordsA.length >= wordsB.length ? [wordsA, wordsB] : [wordsB, wordsA];
+  if (longer.length === shorter.length) {
+    return false;
+  }
+  return Array.from(new Set(longer)).some((word) => {
+    const rest = longer.filter((w) => w !== word);
+    return (
+      rest.length === shorter.length && rest.every((w, i) => w === shorter[i])
+    );
+  });
+}
+
 export class Reminder {
   // To avoid duplicate notification, set this flag true before notification and set false on notification done.
   public muteNotification: boolean = false;
@@ -251,24 +272,32 @@ export class Reminders {
         return false;
       }
       const keyToMuteNotification = new Map<string, boolean>();
+      for (const reminder of oldReminders) {
+        keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
+      }
       // A line reminder's key holds its title, so a rescan that only changes
       // the title (the Tasks plugin's global filter added or removed from it)
       // would lose the flag and notify an already dismissed reminder again.
-      // Fall back to the line and time it was read from.
-      const lineToMuteNotification = new Map<string, boolean>();
+      // Fall back to the old reminder on the same line with the same time,
+      // but only when its title differs by one word added or removed and no
+      // new reminder kept its key: a different task that moved onto that
+      // line, or a line rewritten as another task, must not inherit the flag.
+      const newKeys = new Set(reminders.map((reminder) => reminder.key()));
+      const lineToOldReminder = new Map<string, Reminder>();
       for (const reminder of oldReminders) {
-        keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
         const lineKey = Reminders.lineKey(reminder);
-        if (lineKey !== undefined) {
-          lineToMuteNotification.set(lineKey, reminder.muteNotification);
+        if (lineKey !== undefined && !newKeys.has(reminder.key())) {
+          lineToOldReminder.set(lineKey, reminder);
         }
       }
       for (const reminder of reminders) {
         let mute = keyToMuteNotification.get(reminder.key());
         if (mute === undefined) {
           const lineKey = Reminders.lineKey(reminder);
-          if (lineKey !== undefined) {
-            mute = lineToMuteNotification.get(lineKey);
+          const old =
+            lineKey === undefined ? undefined : lineToOldReminder.get(lineKey);
+          if (old && differsByOneWord(old.title, reminder.title)) {
+            mute = old.muteNotification;
           }
         }
         keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
