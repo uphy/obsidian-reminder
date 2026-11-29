@@ -6,7 +6,8 @@ const D = "QA/prop/";
 const yest = day(-1), tom = day(1);
 await mk(D + "S1 date.md", `---\nfollow-up: ${yest}\n---\n`);
 await mk(D + "S2 dt30.md", `---\nfollow-up: ${at(-2)}\n---\n`);
-await mk(D + "S3 dtTomorrow.md", `---\nfollow-up: ${at(-2)}\n---\n`);
+const s3At = at(-2);
+await mk(D + "S3 dtTomorrow.md", `---\nfollow-up: ${s3At}\n---\n`);
 await mk(D + "S4 stale.md", `---\nfollow-up: ${at(-2)}\n---\n`);
 await mk(D + "S5 collision.md", `---\nfollow-up: ${yest}\nfollow-up-done: true\n---\n`);
 await mk(D + "S6 staleSnooze.md", `---\nfollow-up: ${at(-2)}\n---\n`);
@@ -30,10 +31,10 @@ out.s2 = await fmOf(D + "S2 dt30.md");
 const got30 = M(out.s2.replace("follow-up: ", ""));
 ok("S2 datetime snoozed 30 minutes", /^follow-up: \d{4}-\d\d-\d\dT\d\d:\d\d:00$/.test(out.s2) && Math.abs(got30.diff(want30, "minutes")) <= 1, out.s2);
 ok("S2 still listed at the new time, toast closed", rems(D).some((r) => r.file === "S2 dt30.md") && !toast("S2 dt30"));
-// S3 tomorrow on datetime -> reminder time
+// S3 tomorrow on datetime -> same time of day, the next day
 tSnooze(t3, "Tomorrow"); await sleep(1500);
 out.s3 = await fmOf(D + "S3 dtTomorrow.md");
-ok("S3 datetime snoozed to tomorrow at reminder time", out.s3 === `follow-up: ${tom}T09:00:00`, out.s3);
+ok("S3 datetime snoozed to tomorrow keeps its time of day", out.s3 === `follow-up: ${tom}T${s3At.slice(11)}`, out.s3);
 // S4 stale Done
 const moved = at(-1);
 await mk(D + "S4 stale.md", `---\nfollow-up: ${moved}\n---\n`);
