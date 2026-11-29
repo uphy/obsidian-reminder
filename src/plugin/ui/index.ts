@@ -53,6 +53,7 @@ import {
   createReminderLineHighlightExtension,
   highlightReminderLine,
 } from "./reminder-line-highlight";
+import type { NotificationTrigger } from "./notification-surfaces";
 import type { ReminderActions } from "./reminder-actions";
 import { ReminderNotifier } from "./reminder-notifier";
 
@@ -75,7 +76,9 @@ export class ReminderPluginUI {
           !this.plugin.settings.openNoteOnReminderClick.value &&
           reminder.muteNotification
         ) {
-          this.showReminder(reminder);
+          // Re-shown in the app: the user is looking at Obsidian, not at the
+          // OS notification center (#105).
+          this.showReminder(reminder, "list");
           return;
         }
         // Callback is synchronous; opening the file is fire-and-forget here.
@@ -395,7 +398,7 @@ export class ReminderPluginUI {
     }
   }
 
-  showReminder(reminder: Reminder) {
+  showReminder(reminder: Reminder, trigger: NotificationTrigger = "scheduled") {
     reminder.muteNotification = true;
     // The time this notification is shown for. An action on a note reminder
     // carries it, so that it writes nothing when the note has moved on.
@@ -500,7 +503,7 @@ export class ReminderPluginUI {
         );
       },
     };
-    this.reminderNotifier.show(reminder, actions);
+    this.reminderNotifier.show(reminder, actions, trigger);
   }
 
   /**

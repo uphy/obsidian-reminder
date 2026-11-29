@@ -89,7 +89,7 @@ Either way, if a tab already shows the note, that tab is reused.
 
 ### Use system notification
 
-Use system notification instead of builtin notification.
+Use system notification instead of builtin notification. Clicking an overdue reminder in the [reminder list](/guide/list-reminders.html#overdue-reminders) still shows the builtin popup.
 
 Only available on desktop OS.
 

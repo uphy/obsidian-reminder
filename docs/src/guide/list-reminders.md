@@ -30,7 +30,7 @@ Reminders whose time has passed are displayed in the `Overdue` section in remind
 
 <img :src="$withBase('/images/reminder-list-overdue.png')" width="300px">
 
-When you click the overdue reminder, the [reminder notification](/guide/notification.html) will be shown again.
+When you click the overdue reminder, the [reminder notification](/guide/notification.html) will be shown again as the built-in popup. This is the case even when [Use system notification](/setting/#use-system-notification) is enabled: you are looking at Obsidian when you click, so no system notification is shown for the click.
 
 <img :src="$withBase('/images/notification-builtin.png')" width="400px">
 
