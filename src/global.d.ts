@@ -28,6 +28,19 @@ declare module "obsidian" {
         tasknotes?: unknown;
       };
     };
+    /**
+     * Obsidian's core plugins. Not part of the public API, so the search
+     * plugin and its `openGlobalSearch()` are treated as possibly absent;
+     * see `ui/Markdown.svelte`, which opens a clicked tag's search with it.
+     */
+    internalPlugins: {
+      getPluginById(
+        id: "global-search",
+      ):
+        | { instance?: { openGlobalSearch?(query: string): void } }
+        | null
+        | undefined;
+    };
   }
 
   interface Editor {

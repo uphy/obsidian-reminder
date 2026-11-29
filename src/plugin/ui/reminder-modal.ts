@@ -59,6 +59,12 @@ export class NotificationModal extends Modal {
           this.actions.openFile(evt ? Keymap.isModEvent(evt) : false);
           this.close();
         },
+        onLinkOpened: () => {
+          // Like opening the file: the modal would cover the opened note,
+          // and closing it this way mutes the reminder.
+          this.canceled = true;
+          this.close();
+        },
         onMute: () => {
           this.canceled = true;
           this.close();
