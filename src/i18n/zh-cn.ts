@@ -237,7 +237,7 @@ export const zhCN: Record<string, string> = {
   "Show quick date picks": "显示快捷日期选项",
   "Show calendar": "显示日历",
   "Time:": "时间：",
-  'Filter, or type "in 20 minutes"': "筛选，或输入“in 20 minutes”",
+  'Filter or "in 20 minutes"': "筛选或 in 20 minutes",
 
   // --- Snooze options -----------------------------------------------------
   "In {count} {unit}": "{count} {unit}后",

@@ -254,7 +254,7 @@ export const ja: Record<string, string> = {
   "Show quick date picks": "よく使う日付を表示",
   "Show calendar": "カレンダーを表示",
   "Time:": "時刻:",
-  'Filter, or type "in 20 minutes"': "絞り込み、または「in 20 minutes」と入力",
+  'Filter or "in 20 minutes"': "絞り込み・in 20 minutes",
 
   // --- Snooze options -----------------------------------------------------
   "In {count} {unit}": "{count}{unit}後",

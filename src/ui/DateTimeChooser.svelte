@@ -211,7 +211,7 @@
       <input
         type="text"
         class="dtchooser-quick-pick-filter"
-        placeholder={t('Filter, or type "in 20 minutes"')}
+        placeholder={t('Filter or "in 20 minutes"')}
         bind:value={filterQuery}
         bind:this={filterInputEl}
         on:keydown={handleFilterKeyDown}
