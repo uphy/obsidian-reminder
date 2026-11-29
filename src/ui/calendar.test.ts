@@ -155,14 +155,20 @@ describe("calendar header names", (): void => {
   });
 
   test("read moment's locale by default", (): void => {
-    window.localStorage.setItem("language", "uk");
-    setLanguage("auto");
+    // moment's locale is English under jest, which matches the plugin's own
+    // names, so stub it with names English cannot produce. Never call
+    // moment.locale(): it would change the global locale for every test.
+    const localeData = jest
+      .spyOn(moment, "localeData")
+      .mockReturnValue(ukrainian as never);
+    try {
+      window.localStorage.setItem("language", "uk");
+      setLanguage("auto");
 
-    expect(calendarWeekdayShortName(1)).toBe(
-      moment.localeData().weekdaysShort()[1],
-    );
-    expect(calendarMonthShortName(0)).toBe(
-      moment.localeData().monthsShort()[0],
-    );
+      expect(calendarWeekdayShortName(1)).toBe("пн");
+      expect(calendarMonthShortName(0)).toBe("січ");
+    } finally {
+      localeData.mockRestore();
+    }
   });
 });
