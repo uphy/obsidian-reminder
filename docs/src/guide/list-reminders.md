@@ -30,7 +30,7 @@ To open a new tab on every click, turn on [Always open notes in a new tab](/sett
 
 Each reminder takes one line, and a title that doesn't fit is cut off with an ellipsis. Hover over the reminder to see its full title.
 
-To show long titles in full, wrap them onto more lines with a [CSS snippet](https://help.obsidian.md/snippets). Save the following as a `.css` file in your vault's `.obsidian/snippets` folder, then turn it on under **Settings → Appearance → CSS snippets**:
+To show long titles in full, wrap them onto more lines with a [CSS snippet](https://help.obsidian.md/snippets). Save the following as a `.css` file in the `snippets` folder of your Obsidian configuration folder (`.obsidian` unless you changed it), then turn it on under **Settings → Appearance → CSS snippets**:
 
 ```css
 .workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-item {
