@@ -318,6 +318,21 @@ export function monthShortName(month: number): string {
   return MONTH_SHORT_NAMES[activeLanguage][((month % 12) + 12) % 12]!;
 }
 
+/**
+ * Whether the plugin's own weekday and month name tables should be used for
+ * the calendar header.
+ *
+ * They are, whenever the language is picked explicitly or `"auto"` resolves to
+ * a language the plugin translates. On `"auto"` with an Obsidian language the
+ * plugin has no translation for (e.g. `uk`, `ru`), the resolved language is
+ * English only as a fallback for the UI text; the names should then come from
+ * the app's moment locale instead, the same way the display formats in the
+ * reminder list already do.
+ */
+export function usesOwnDateNames(): boolean {
+  return languageSetting !== "auto" || activeLanguage !== "en";
+}
+
 /** The moment locale to use for a language, when moment ships that locale. */
 export function momentLocaleOf(language: LanguageCode): string {
   return language;
