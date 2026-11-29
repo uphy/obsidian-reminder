@@ -81,3 +81,66 @@ describe("ReminderPluginFileSystem#reloadRemindersInAllFiles()", (): void => {
     expect(titlesOf(reminders, "a.md").sort()).toStrictEqual(["Task", "a"]);
   });
 });
+
+describe("ReminderPluginFileSystem#updateReminder()", (): void => {
+  /** A vault holding one note whose reads and writes each take a tick. */
+  function createWritableFileSystem(initial: string): {
+    fileSystem: ReminderPluginFileSystem;
+    text: () => string;
+  } {
+    let text = initial;
+    const tick = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+    const vault = {
+      getAbstractFileByPath: (path: string) =>
+        Object.assign(new TFile(), { path, extension: "md" }),
+      read: async () => {
+        const current = text;
+        await tick();
+        return current;
+      },
+      modify: async (_file: TFile, data: string) => {
+        await tick();
+        text = data;
+      },
+    } as unknown as Vault;
+    const fileSystem = new ReminderPluginFileSystem(
+      vault,
+      new Reminders(() => {}),
+      () => {},
+      () => [],
+      async () => {},
+    );
+    return { fileSystem, text: () => text };
+  }
+
+  test("two actions on one note fired together both land (#89)", async (): Promise<void> => {
+    const initial =
+      "- [ ] a (@2021-09-14 10:00)\n- [ ] b (@2021-09-14 10:00)\n";
+    const { fileSystem, text } = createWritableFileSystem(initial);
+    const time = DateTime.parse("2021-09-14 10:00");
+    const a = Reminder.ofLine("a.md", "a", time, 0, false);
+    const b = Reminder.ofLine("a.md", "b", time, 1, false);
+
+    const results = await Promise.all([
+      fileSystem.updateReminder(a, { checked: true }, time),
+      fileSystem.updateReminder(b, { checked: true }, time),
+    ]);
+
+    expect(results).toEqual([true, true]);
+    expect(text()).toBe(
+      "- [x] a (@2021-09-14 10:00)\n- [x] b (@2021-09-14 10:00)\n",
+    );
+  });
+
+  test("writes nothing when the line no longer matches", async (): Promise<void> => {
+    const initial = "- [ ] a (@2021-09-15 10:00)\n";
+    const { fileSystem, text } = createWritableFileSystem(initial);
+    const time = DateTime.parse("2021-09-14 10:00");
+    const a = Reminder.ofLine("a.md", "a", time, 0, false);
+
+    expect(await fileSystem.updateReminder(a, { checked: true }, time)).toBe(
+      false,
+    );
+    expect(text()).toBe(initial);
+  });
+});
