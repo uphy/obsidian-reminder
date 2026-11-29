@@ -90,6 +90,7 @@ export class Settings {
   showPopupWithSystemNotification: SettingModel<boolean, boolean>;
   keepSystemNotificationOnScreen: SettingModel<boolean, boolean>;
   focusDoneButtonOnPopup: SettingModel<boolean, boolean>;
+  playNotificationSound: SettingModel<boolean, boolean>;
   laters: SettingModel<string, Array<Later>>;
   weekStart: SettingModel<string, string>;
   dateFormat: SettingModel<string, string>;
@@ -308,6 +309,16 @@ export class Settings {
       .name("Focus Done button on popup")
       .desc(
         "Automatically focus the Done button when a reminder popup opens, so pressing Enter completes the task. Off by default to prevent accidentally completing a reminder you haven't read.",
+      )
+      .toggle(false)
+      .build(new RawSerde());
+
+    this.playNotificationSound = this.settings
+      .newSettingBuilder()
+      .key("playNotificationSound")
+      .name("Play a sound")
+      .desc(
+        "Play a short chime when a reminder popup appears. Not played when a system notification is shown, because the OS already plays its own sound.",
       )
       .toggle(false)
       .build(new RawSerde());
@@ -980,6 +991,7 @@ export class Settings {
         this.showPopupWithSystemNotification,
         this.keepSystemNotificationOnScreen,
         this.focusDoneButtonOnPopup,
+        this.playNotificationSound,
         this.showOverdueCountInStatusBar,
       );
     this.settings

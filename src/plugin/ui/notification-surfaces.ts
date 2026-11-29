@@ -47,3 +47,25 @@ export function chooseNotificationSurfaces(options: {
   }
   return { builtin: false, system: "actions" };
 }
+
+/**
+ * Whether the plugin plays its own sound for a reminder notification.
+ *
+ * Only a scheduled reminder rings, and only when nothing else makes a
+ * sound: a system notification already plays the OS notification sound, so
+ * ringing alongside it -- with or without the popup -- would sound twice.
+ * A click in the reminder list doesn't ring either, because the user asked
+ * for that popup.
+ */
+export function shouldPlayNotificationSound(options: {
+  trigger: NotificationTrigger;
+  surfaces: NotificationSurfaces;
+  playSound: boolean;
+}): boolean {
+  return (
+    options.playSound &&
+    options.trigger === "scheduled" &&
+    options.surfaces.builtin &&
+    options.surfaces.system === "none"
+  );
+}

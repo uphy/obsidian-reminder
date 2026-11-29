@@ -63,6 +63,9 @@ export const zhCN: Record<string, string> = {
   "Focus Done button on popup": "弹窗聚焦“完成”按钮",
   "Automatically focus the Done button when a reminder popup opens, so pressing Enter completes the task. Off by default to prevent accidentally completing a reminder you haven't read.":
     "提醒弹窗出现时自动聚焦“完成”按钮，这样按回车即可完成任务。默认关闭，以免误将尚未阅读的提醒标记为完成。",
+  "Play a sound": "播放提示音",
+  "Play a short chime when a reminder popup appears. Not played when a system notification is shown, because the OS already plays its own sound.":
+    "提醒弹窗出现时播放一段简短的提示音。显示系统通知时不播放，因为操作系统会自己播放通知音。",
   "Show overdue count in status bar": "在状态栏显示逾期数量",
   "Show the number of overdue reminders in the status bar. Click it to open the reminder list.":
     "在状态栏显示已逾期提醒的数量，点击它可以打开提醒列表。",
