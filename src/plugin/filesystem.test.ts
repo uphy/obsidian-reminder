@@ -83,12 +83,19 @@ describe("ReminderPluginFileSystem#reloadRemindersInAllFiles()", (): void => {
 });
 
 describe("ReminderPluginFileSystem#updateReminder()", (): void => {
-  /** A vault holding one note whose reads and writes each take a tick. */
-  function createWritableFileSystem(initial: string): {
+  /**
+   * A vault holding one note whose reads and writes each take a tick; the
+   * first `failingWrites` writes reject without changing the note.
+   */
+  function createWritableFileSystem(
+    initial: string,
+    failingWrites = 0,
+  ): {
     fileSystem: ReminderPluginFileSystem;
     text: () => string;
   } {
     let text = initial;
+    let writesToFail = failingWrites;
     const tick = () => new Promise((resolve) => window.setTimeout(resolve, 0));
     const vault = {
       getAbstractFileByPath: (path: string) =>
@@ -100,6 +107,10 @@ describe("ReminderPluginFileSystem#updateReminder()", (): void => {
       },
       modify: async (_file: TFile, data: string) => {
         await tick();
+        if (writesToFail > 0) {
+          writesToFail--;
+          throw new Error("write failed");
+        }
         text = data;
       },
     } as unknown as Vault;
@@ -129,6 +140,26 @@ describe("ReminderPluginFileSystem#updateReminder()", (): void => {
     expect(results).toEqual([true, true]);
     expect(text()).toBe(
       "- [x] a (@2021-09-14 10:00)\n- [x] b (@2021-09-14 10:00)\n",
+    );
+  });
+
+  test("a failed write doesn't block the next action on the same note", async (): Promise<void> => {
+    const initial =
+      "- [ ] a (@2021-09-14 10:00)\n- [ ] b (@2021-09-14 10:00)\n";
+    const { fileSystem, text } = createWritableFileSystem(initial, 1);
+    const time = DateTime.parse("2021-09-14 10:00");
+    const a = Reminder.ofLine("a.md", "a", time, 0, false);
+    const b = Reminder.ofLine("a.md", "b", time, 1, false);
+
+    const results = await Promise.allSettled([
+      fileSystem.updateReminder(a, { checked: true }, time),
+      fileSystem.updateReminder(b, { checked: true }, time),
+    ]);
+
+    expect(results[0].status).toBe("rejected");
+    expect(results[1]).toEqual({ status: "fulfilled", value: true });
+    expect(text()).toBe(
+      "- [ ] a (@2021-09-14 10:00)\n- [x] b (@2021-09-14 10:00)\n",
     );
   });
 
