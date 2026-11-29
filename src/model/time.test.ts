@@ -10,6 +10,7 @@ import {
   nextWeekday,
   parseLater,
   parseLaters,
+  snoozeChoiceAhead,
   snoozeTime,
 } from "model/time";
 
@@ -283,6 +284,41 @@ describe("latersFor()", () => {
     ]);
     jest.setSystemTime(moment("2026-11-29 09:30").toDate());
     expect(labelsFor("2026-11-28", true, laters)).toEqual(["Tomorrow"]);
+  });
+});
+
+describe("snoozeChoiceAhead()", () => {
+  const reminderTime = Time.parse("09:00");
+  const ahead = (current: string, chosen: string, now: string): string =>
+    snoozeChoiceAhead(
+      DateTime.parse(current),
+      DateTime.parse(chosen),
+      reminderTime,
+      DateTime.parse(now),
+    ).toString();
+
+  test('"Today" still ahead is used as is', () => {
+    expect(ahead("2026-11-28", "2026-11-29", "2026-11-29 08:40")).toBe(
+      "2026-11-29",
+    );
+  });
+
+  test('"Today" for a date picked after the reminder time moves to tomorrow', () => {
+    expect(ahead("2026-11-28", "2026-11-29", "2026-11-29 09:20")).toBe(
+      "2026-11-30",
+    );
+  });
+
+  test('"Today" for a timed reminder picked after its time moves to tomorrow', () => {
+    expect(ahead("2026-11-27 23:50", "2026-11-28", "2026-11-28 23:55")).toBe(
+      "2026-11-29",
+    );
+  });
+
+  test("a time of day is used as is", () => {
+    expect(ahead("2026-11-28", "2026-11-29 09:00", "2026-11-29 09:20")).toBe(
+      "2026-11-29 09:00",
+    );
   });
 });
 

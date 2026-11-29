@@ -316,6 +316,34 @@ export function latersFor(
 }
 
 /**
+ * `chosen`, moved a day at a time until a snooze of `current` to it is still
+ * ahead of `now`.
+ *
+ * The options are filtered by `latersFor()` when a notification is shown, but
+ * picked later: a system notification or a toast can stay open past the time
+ * "Today" stands for. Picking it then would write a time already past, and the
+ * reminder would be shown again right away. A time of day ("In 30 minutes")
+ * is counted from the click and is used as is.
+ */
+export function snoozeChoiceAhead(
+  current: DateTime,
+  chosen: DateTime,
+  defaultTime: Time,
+  now: DateTime = DateTime.now(),
+): DateTime {
+  if (chosen.hasTimePart) {
+    return chosen;
+  }
+  let day = chosen;
+  while (
+    dueMillis(snoozeTime(current, day), defaultTime) <= now.getTimeInMillis()
+  ) {
+    day = new DateTime(day.moment().clone().add(1, "days"), false);
+  }
+  return day;
+}
+
+/**
  * When a reminder at `time` is due. A date is due at `defaultTime` on that
  * day; the snooze options build dates from the current time, so the time
  * they carry is dropped first.
