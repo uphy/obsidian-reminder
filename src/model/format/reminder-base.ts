@@ -326,6 +326,14 @@ export abstract class TodoBasedReminderFormat<
   }
 }
 
+function spansOverlap(a: ReminderSpan, b: ReminderSpan): boolean {
+  return (
+    a.reminder.row() === b.reminder.row() &&
+    a.columnStart < b.columnEnd &&
+    b.columnStart < a.columnEnd
+  );
+}
+
 export class CompositeReminderFormat implements ReminderFormat {
   private config?: ReminderFormatConfig;
   private formats: Array<ReminderFormat> = [];
@@ -335,6 +343,16 @@ export class CompositeReminderFormat implements ReminderFormat {
     this.syncConfig();
   }
 
+  /**
+   * Parse `doc` with every enabled format, in order.
+   *
+   * Two formats can read the same text: with "Link dates to daily notes" on,
+   * the Reminder plugin format writes `(@[[2023-03-21]] 10:00)`, and the
+   * Kanban plugin format reads the `@[[2023-03-21]]` inside it as a date of
+   * its own. A reminder whose time text overlaps one an earlier format
+   * already read is dropped, so each piece of text yields one reminder and
+   * the earlier format wins — the same one `modify()` tries first.
+   */
   parse(doc: MarkdownDocument): ReminderSpan[] {
     const reminders: Array<ReminderSpan> = [];
     for (const format of this.formats) {
@@ -342,7 +360,10 @@ export class CompositeReminderFormat implements ReminderFormat {
       if (parsed == null) {
         continue;
       }
-      reminders.push(...parsed);
+      const accepted = parsed.filter(
+        (span) => !reminders.some((earlier) => spansOverlap(earlier, span)),
+      );
+      reminders.push(...accepted);
     }
     return reminders;
   }
