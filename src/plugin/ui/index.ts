@@ -11,7 +11,7 @@ import { TASKNOTES_FORMAT_ID } from "model/note/tasknotes-format";
 import { snoozeTimeFor } from "model/note/value";
 import type { ReadOnlyReference } from "model/ref";
 import type { Reminder } from "model/reminder";
-import { DateTime } from "model/time";
+import { DateTime, snoozeChoiceAhead, snoozeTime } from "model/time";
 import {
   App,
   Editor,
@@ -99,6 +99,7 @@ export class ReminderPluginUI {
       plugin.app,
       plugin.settings.useSystemNotification,
       plugin.settings.laters,
+      plugin.settings.reminderTime,
       plugin.settings.openNoteOnReminderClick,
       plugin.settings.showPopupWithSystemNotification,
       plugin.settings.keepSystemNotificationOnScreen,
@@ -406,7 +407,14 @@ export class ReminderPluginUI {
     // carries it, so that it writes nothing when the note has moved on.
     const shownTime = reminder.time;
     const actions: ReminderActions = {
-      remindMeLater: (time) => {
+      remindMeLater: (picked) => {
+        // The options were filtered when the notification was shown; "Today"
+        // may have passed since, so it moves on to the next day instead.
+        const time = snoozeChoiceAhead(
+          shownTime,
+          picked,
+          this.plugin.settings.reminderTime.value,
+        );
         console.debug("Remind me later: time=%o", time);
         if (reminder.isNote()) {
           // `reminder.time` is not touched: the reload after the write
@@ -415,17 +423,20 @@ export class ReminderPluginUI {
           this.applyToNote(reminder, {
             type: "snooze",
             expected: shownTime,
-            time: snoozeTimeFor(
-              shownTime,
-              time,
-              this.plugin.settings.reminderTime.value,
-            ),
+            time: snoozeTimeFor(shownTime, time),
           });
           return;
         }
-        reminder.time = time;
+        // A whole-day choice keeps the time of day of a task line that has
+        // one (#11).
+        const moved = snoozeTime(shownTime, time);
+        reminder.time = moved;
         reminder.muteNotification = false;
-        this.applyToLine(reminder, { type: "snooze", shownTime, time });
+        this.applyToLine(reminder, {
+          type: "snooze",
+          shownTime,
+          time: moved,
+        });
         void this.plugin.data.save(true);
       },
       done: () => {

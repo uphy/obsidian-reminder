@@ -214,6 +214,18 @@ export function nextWeekday(weekday: number): later {
   };
 }
 
+/**
+ * Today, as a date. Only listed when the "Remind me later" setting has a
+ * `Today` line: it is useful for a reminder shown after midnight for the day
+ * before (#204), and `latersFor()` leaves it out once it would land in the
+ * past.
+ */
+export function today(): later {
+  return () => {
+    return new DateTime(moment(), false);
+  };
+}
+
 export function tomorrow(): later {
   return () => {
     return new DateTime(moment().add(1, "days"), false);
@@ -246,17 +258,119 @@ export class Later {
 }
 
 /**
- * The snooze options that can be offered for a reminder.
+ * The time a snooze moves a reminder at `current` to when `chosen` is picked.
  *
- * A reminder whose value is a date without a time (`dateOnly`) is written
- * back as a date, so only the options whose result is a whole day can be
- * expressed; "In 30 minutes" is left out.
+ * A whole-day choice ("Tomorrow", "Next week") is a date. For a reminder that
+ * has a time of day, it keeps that time on the chosen day, so a reminder at
+ * 12:00 snoozed to tomorrow is again at 12:00 (#11). Any other choice is used
+ * as is.
  */
-export function latersFor(dateOnly: boolean, laters: Array<Later>) {
-  if (!dateOnly) {
-    return laters;
+export function snoozeTime(current: DateTime, chosen: DateTime): DateTime {
+  if (!current.hasTimePart || chosen.hasTimePart) {
+    return chosen;
   }
-  return laters.filter((later) => !later.later().hasTimePart);
+  const from = current.moment();
+  // The wall-clock time is set on the chosen day rather than added to its
+  // midnight: on a day the clocks change, midnight plus twelve hours is not
+  // 12:00.
+  return new DateTime(
+    chosen.moment().clone().set({
+      hour: from.hours(),
+      minute: from.minutes(),
+      second: 0,
+      millisecond: 0,
+    }),
+    true,
+  );
+}
+
+/**
+ * The snooze options that can be offered for a reminder at `current`.
+ *
+ * - A reminder whose value is a date without a time (`dateOnly`) is written
+ *   back as a date, so only the options whose result is a whole day can be
+ *   expressed; "In 30 minutes" is left out.
+ * - An option that would move the reminder to `now` or earlier is left out,
+ *   as the reminder would be shown again right away. Only "Today" can do
+ *   that, for a reminder whose time of day has already passed today.
+ *   A date without a time is due at `defaultTime` (the "Reminder Time"
+ *   setting).
+ */
+export function latersFor(
+  current: DateTime,
+  dateOnly: boolean,
+  laters: Array<Later>,
+  defaultTime: Time,
+  now: DateTime = DateTime.now(),
+): Array<Later> {
+  return laters.filter((later) => {
+    const chosen = later.later();
+    if (dateOnly && chosen.hasTimePart) {
+      return false;
+    }
+    return (
+      dueMillis(snoozeTime(current, chosen), defaultTime) >
+      now.getTimeInMillis()
+    );
+  });
+}
+
+/**
+ * `chosen`, moved a day at a time until a snooze of `current` to it is still
+ * ahead of `now`.
+ *
+ * The options are filtered by `latersFor()` when a notification is shown, but
+ * picked later: a system notification or a toast can stay open past the time
+ * "Today" stands for. Picking it then would write a time already past, and the
+ * reminder would be shown again right away. A time of day ("In 30 minutes")
+ * is counted from the click and is used as is.
+ */
+export function snoozeChoiceAhead(
+  current: DateTime,
+  chosen: DateTime,
+  defaultTime: Time,
+  now: DateTime = DateTime.now(),
+): DateTime {
+  if (chosen.hasTimePart) {
+    return chosen;
+  }
+  let day = chosen;
+  while (
+    dueMillis(snoozeTime(current, day), defaultTime) <= now.getTimeInMillis()
+  ) {
+    day = new DateTime(day.moment().clone().add(1, "days"), false);
+  }
+  return day;
+}
+
+/**
+ * When a reminder at `time` is due. A date is due at `defaultTime` on that
+ * day; the snooze options build dates from the current time, so the time
+ * they carry is dropped first.
+ */
+function dueMillis(time: DateTime, defaultTime: Time): number {
+  if (time.hasTimePart) {
+    return time.getTimeInMillis();
+  }
+  const day = time.moment().clone().startOf("day");
+  return new DateTime(day, false).getTimeInMillis(defaultTime);
+}
+
+/**
+ * The options that pause notifications until a time still ahead. A whole-day
+ * option pauses until its day at the current time, so "Today" would not
+ * pause at all and is left out.
+ */
+export function futureLaters(
+  laters: Array<Later>,
+  now: DateTime = DateTime.now(),
+): Array<Later> {
+  return laters.filter((later) => {
+    const until = later.later();
+    return until.hasTimePart
+      ? until.moment().isAfter(now.moment())
+      : until.moment().isAfter(now.moment(), "day");
+  });
 }
 
 export function parseLaters(laters: string): Array<Later> {
@@ -345,6 +459,8 @@ export function parseLater(later: string): Later {
     }
   } else if (later === "tomorrow") {
     return new Later(t("Tomorrow"), tomorrow());
+  } else if (later === "today") {
+    return new Later(t("Today"), today());
   }
   throw new Error(t("Unsupported format: {format}", { format: later }));
 }

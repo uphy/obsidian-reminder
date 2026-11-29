@@ -2,12 +2,16 @@ import { getLanguage, setLanguage } from "i18n";
 import { moment } from "model/moment";
 import {
   DateTime,
+  Later,
   Time,
   defaultLaters,
+  futureLaters,
   latersFor,
   nextWeekday,
   parseLater,
   parseLaters,
+  snoozeChoiceAhead,
+  snoozeTime,
 } from "model/time";
 
 /**
@@ -173,17 +177,163 @@ describe("DateTime.formatForDisplay()", () => {
   });
 });
 
+describe("parseLater() - today", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('"today" is today, as a date', () => {
+    jest.useFakeTimers({ now: moment("2026-11-29 00:05").toDate() });
+    const later = parseLater("Today");
+    expect(later.label).toBe("Today");
+    expect(later.later().toString()).toBe("2026-11-29");
+  });
+
+  test('"today" is not one of the default options', () => {
+    expect(defaultLaters().map((l) => l.label)).not.toContain("Today");
+  });
+});
+
+describe("snoozeTime()", () => {
+  const snoozed = (current: string, chosen: string): string =>
+    snoozeTime(DateTime.parse(current), DateTime.parse(chosen)).toString();
+
+  test("a whole-day choice keeps the time of day of a timed reminder", () => {
+    expect(snoozed("2021-08-28 12:00", "2021-09-04")).toBe("2021-09-04 12:00");
+  });
+
+  test("a whole-day choice with the time it was computed at keeps the reminder's time", () => {
+    // `tomorrow()` and its kin carry the time they were computed at.
+    const chosen = new DateTime(moment("2026-11-30 17:42:13"), false);
+    const moved = snoozeTime(DateTime.parse("2026-11-29 09:15"), chosen);
+    expect(moved.hasTimePart).toBe(true);
+    expect(moved.moment().format("YYYY-MM-DD HH:mm:ss")).toBe(
+      "2026-11-30 09:15:00",
+    );
+  });
+
+  test("the time of day is the wall-clock time on a day the clocks change", () => {
+    // Only tells something in a zone with daylight saving time, e.g. under
+    // `TZ=America/New_York`, where 2027-03-14 has 23 hours and 2027-11-07
+    // has 25. Elsewhere these are ordinary days.
+    expect(snoozed("2027-03-13 09:00", "2027-03-14")).toBe("2027-03-14 09:00");
+    expect(snoozed("2027-11-06 09:00", "2027-11-07")).toBe("2027-11-07 09:00");
+  });
+
+  test("a reminder without a time stays a date", () => {
+    expect(snoozed("2021-08-28", "2021-09-04")).toBe("2021-09-04");
+  });
+
+  test("a timed choice is used as is", () => {
+    expect(snoozed("2021-08-28 12:00", "2021-08-28 12:30")).toBe(
+      "2021-08-28 12:30",
+    );
+    expect(snoozed("2021-08-28", "2021-08-28 12:30")).toBe("2021-08-28 12:30");
+  });
+});
+
 describe("latersFor()", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const reminderTime = Time.parse("09:00");
+  const labelsFor = (
+    current: string,
+    dateOnly: boolean,
+    laters: Array<Later>,
+  ): Array<string> =>
+    latersFor(DateTime.parse(current), dateOnly, laters, reminderTime).map(
+      (l) => l.label,
+    );
+
   test("a date-only reminder is offered the whole-day options only", () => {
-    expect(latersFor(true, defaultLaters()).map((l) => l.label)).toEqual([
+    expect(labelsFor("2026-11-29", true, defaultLaters())).toEqual([
       "Tomorrow",
       "Next week",
     ]);
   });
 
   test("any other reminder is offered every option", () => {
-    const laters = defaultLaters();
-    expect(latersFor(false, laters)).toBe(laters);
+    expect(labelsFor("2026-11-29 09:00", false, defaultLaters())).toEqual(
+      defaultLaters().map((l) => l.label),
+    );
+  });
+
+  test('"Today" is offered for a reminder from the day before, shown after midnight', () => {
+    jest.useFakeTimers({ now: moment("2026-11-29 00:05").toDate() });
+    const laters = parseLaters("Today\nTomorrow");
+    expect(labelsFor("2026-11-28 23:59", false, laters)).toEqual([
+      "Today",
+      "Tomorrow",
+    ]);
+  });
+
+  test('"Today" is left out once the time of day has passed today', () => {
+    jest.useFakeTimers({ now: moment("2026-11-29 09:00").toDate() });
+    const laters = parseLaters("Today\nTomorrow");
+    expect(labelsFor("2026-11-29 09:00", false, laters)).toEqual(["Tomorrow"]);
+  });
+
+  test('"Today" for a date is due at the reminder time', () => {
+    const laters = parseLaters("Today\nTomorrow");
+    jest.useFakeTimers({ now: moment("2026-11-29 08:00").toDate() });
+    expect(labelsFor("2026-11-28", true, laters)).toEqual([
+      "Today",
+      "Tomorrow",
+    ]);
+    jest.setSystemTime(moment("2026-11-29 09:30").toDate());
+    expect(labelsFor("2026-11-28", true, laters)).toEqual(["Tomorrow"]);
+  });
+});
+
+describe("snoozeChoiceAhead()", () => {
+  const reminderTime = Time.parse("09:00");
+  const ahead = (current: string, chosen: string, now: string): string =>
+    snoozeChoiceAhead(
+      DateTime.parse(current),
+      DateTime.parse(chosen),
+      reminderTime,
+      DateTime.parse(now),
+    ).toString();
+
+  test('"Today" still ahead is used as is', () => {
+    expect(ahead("2026-11-28", "2026-11-29", "2026-11-29 08:40")).toBe(
+      "2026-11-29",
+    );
+  });
+
+  test('"Today" for a date picked after the reminder time moves to tomorrow', () => {
+    expect(ahead("2026-11-28", "2026-11-29", "2026-11-29 09:20")).toBe(
+      "2026-11-30",
+    );
+  });
+
+  test('"Today" for a timed reminder picked after its time moves to tomorrow', () => {
+    expect(ahead("2026-11-27 23:50", "2026-11-28", "2026-11-28 23:55")).toBe(
+      "2026-11-29",
+    );
+  });
+
+  test("a time of day is used as is", () => {
+    expect(ahead("2026-11-28", "2026-11-29 09:00", "2026-11-29 09:20")).toBe(
+      "2026-11-29 09:00",
+    );
+  });
+});
+
+describe("futureLaters()", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('"Today" cannot pause notifications', () => {
+    jest.useFakeTimers({ now: moment("2026-11-29 10:00").toDate() });
+    const laters = parseLaters("Today\nIn 1 hour\nTomorrow");
+    expect(futureLaters(laters).map((l) => l.label)).toEqual([
+      "In 1 hour",
+      "Tomorrow",
+    ]);
   });
 });
 

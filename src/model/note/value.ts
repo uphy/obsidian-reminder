@@ -1,6 +1,5 @@
 import { moment } from "model/moment";
-import { DateTime } from "model/time";
-import type { Time } from "model/time";
+import { DateTime, snoozeTime } from "model/time";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/;
@@ -141,26 +140,10 @@ export function inShapeOf(time: DateTime, hasTimePart: boolean): DateTime {
 /**
  * The time a snooze writes for a reminder currently at `current`.
  *
- * A whole-day choice ("Tomorrow") for a reminder that has a time of day gets
- * `defaultTime` (the "Reminder Time" setting) on that day, as a date-only
- * task line would be notified. Everything else is put in the shape of
- * `current` (see `inShapeOf`).
+ * A whole-day choice ("Tomorrow") for a reminder that has a time of day keeps
+ * that time on the chosen day, as for a task line (see `snoozeTime`).
+ * Everything else is put in the shape of `current` (see `inShapeOf`).
  */
-export function snoozeTimeFor(
-  current: DateTime,
-  chosen: DateTime,
-  defaultTime: Time,
-): DateTime {
-  if (current.hasTimePart && !chosen.hasTimePart) {
-    const day = moment(chosen.format("YYYY-MM-DD"), "YYYY-MM-DD", true);
-    // The wall-clock time is set rather than added to midnight as minutes:
-    // on a day when the clocks change, midnight plus nine hours is not 09:00,
-    // and the value is written to the note.
-    const minutes = defaultTime.minutes;
-    return new DateTime(
-      day.hours(Math.floor(minutes / 60)).minutes(minutes % 60),
-      true,
-    );
-  }
-  return inShapeOf(chosen, current.hasTimePart);
+export function snoozeTimeFor(current: DateTime, chosen: DateTime): DateTime {
+  return inShapeOf(snoozeTime(current, chosen), current.hasTimePart);
 }

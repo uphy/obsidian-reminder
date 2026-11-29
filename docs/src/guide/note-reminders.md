@@ -93,7 +93,7 @@ If your vault already uses a property named `<property>-done` for something else
 **Snooze** moves the date, as you would by hand. The value keeps its type: a date stays a date, and a date and time stays a date and time.
 
 - For a date without a time, only the options that move by whole days are offered (**Tomorrow**, **Next week**, and so on). "In 30 minutes" cannot be written into a date.
-- For a date and time, a whole-day option moves the reminder to that day at the [Reminder time](/setting/#reminder-time).
+- For a date and time, a whole-day option moves the reminder to that day and keeps its time: `2026-11-20T14:30` snoozed with **Tomorrow** becomes `2026-11-21T14:30`.
 
 ### When the note changes under an open notification
 

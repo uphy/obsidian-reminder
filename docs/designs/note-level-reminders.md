@@ -334,10 +334,11 @@ as for date-only task lines.
     untouched by the dialog.
 *   Snooze removes an equal `p-done` because otherwise the user's chosen time
     would count as handled and never be shown.
-*   A date-time reminder snoozed with a whole-day option ("Tomorrow") gets the
-    "Reminder Time" setting as its time. The notification handler computes
-    that time before it calls the format (`snoozeTimeFor` in `value.ts`); the
-    format only keeps the shape. A date reminder is only offered whole-day
+*   A date-time reminder snoozed with a whole-day option ("Tomorrow") keeps
+    its time of day on the chosen day, as a task line does. The notification
+    handler computes that time before it calls the format (`snoozeTimeFor` in
+    `value.ts`, built on `snoozeTime` in `model/time.ts`); the format only
+    keeps the shape. A date reminder is only offered whole-day
     options (section 7).
 *   "OK" with an unchanged time keeps `p-done`, so editing only the title of
     a finished reminder does not make it pending again. "Remind again" is the
@@ -1375,7 +1376,7 @@ the branch `note-reminder-spec`), same vault and method:
 *   The toast: the origin line; a date-only reminder lists "Tomorrow" and
     "Next week" only; "Done" writes `p-done` only; "Done" with a checkbox in
     `p-done` writes nothing and shows the notice; a 08:00 reminder snoozed
-    with "Tomorrow" becomes the next day at the "Reminder Time".
+    with "Tomorrow" becomes the next day at 08:00.
 *   An action for a time the note no longer holds returns `stale` and writes
     nothing.
 *   The first-use prompt, the dialog (save with a title and a time, "Mark as

@@ -30,6 +30,11 @@ You can change the options shown in the `Snooze` dropdown of the [notification](
   - In N minutes/hours/days/weeks/months/years
   - Next Sunday/Monday/Tuesday/Wednesday/Thursday/Friday/Saturday/day/week/month/year
   - Tomorrow
+  - Today
+
+An option that moves by whole days keeps the time of a reminder that has one; see [Notification](/guide/notification.html).
+
+`Today` is not in the default list; add it if you want it. It moves the reminder to today, at its own time, which helps when a reminder for 23:59 is shown just after midnight: `Today` brings it back at 23:59 of the new day instead of skipping a day. `Today` is only listed while that time is still ahead, and is never offered by `Pause notifications`.
 
 A [note reminder](/guide/note-reminders.html) whose property holds a date without a time only lists the options that move by whole days (`Tomorrow`, `Next week`, `Next Monday`, and so on).
 
