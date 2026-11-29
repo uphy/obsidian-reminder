@@ -291,6 +291,39 @@ describe("markdownLinkHover()", (): void => {
     ).toBeNull();
   });
 
+  test("a link inside an embed is left to the embed's own preview", (): void => {
+    // Roughly the markup `MarkdownRenderer.render()` produces for
+    // `Review ![[Plan#^next]]`, where the block links to `[[Budget]]`
+    // (divs throughout, since the HTML parser won't nest a div in a p).
+    const root = element(
+      '<div class="reminder-markdown"><div>Review <div class="internal-embed markdown-embed inline-embed"><div class="markdown-embed-content"><div class="markdown-preview-view"><p>Talk to <a data-href="Budget" href="Budget" class="internal-link">Budget</a></p></div></div></div></div></div>',
+    );
+    expect(
+      markdownLinkHover(
+        mouseover(anchor(root, "a.internal-link")),
+        root,
+        "Tasks.md",
+        createHoverParent(),
+      ),
+    ).toBeNull();
+  });
+
+  test("a title rendered inside an embed still previews its links", (): void => {
+    // Only embeds inside the title count, as with anchors.
+    const embed = element(
+      '<div class="markdown-embed"><span class="reminder-markdown"><a data-href="Alice" class="internal-link">Alice</a></span></div>',
+    );
+    const root = anchor(embed, ".reminder-markdown");
+    expect(
+      markdownLinkHover(
+        mouseover(anchor(root, "a")),
+        root,
+        "Tasks.md",
+        createHoverParent(),
+      )?.linktext,
+    ).toBe("Alice");
+  });
+
   test("a link outside the rendered title shows no preview", (): void => {
     const outer = element(
       '<a data-href="Outer" class="internal-link"><span>Plain text</span></a>',

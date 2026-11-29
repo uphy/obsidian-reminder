@@ -110,7 +110,19 @@
      it, since popovers sit on a lower layer than modals and the toast
      container sits on the notice layer, the highest of the three. Popovers
      are children of the document body, hence global. */
-  :global(.hover-popover.reminder-hover-popover) {
+  :global(.hover-popover.reminder-hover-popover),
+  /* A link inside an embed is previewed by the embed itself (see
+     `markdownLinkHover()`), so its preview doesn't get the class above.
+     Raise every preview instead while the modal or a toast shows a title
+     with an embed. */
+  :global(
+      body:has(.modal-container .reminder-markdown .markdown-embed)
+        > .hover-popover
+    ),
+  :global(
+      body:has(.reminder-toast-card .reminder-markdown .markdown-embed)
+        > .hover-popover
+    ) {
     z-index: calc(var(--layer-notice) + 1);
   }
 </style>

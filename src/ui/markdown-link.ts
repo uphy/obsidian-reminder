@@ -161,7 +161,8 @@ export interface HoverLinkEvent {
 /**
  * The `hover-link` event to trigger for a `mouseover` in a rendered title, or
  * null when the pointer isn't over an internal link. Like a note's reading
- * view, only `[[links]]` get a preview, not tags or external links.
+ * view, only `[[links]]` get a preview, not tags or external links. Links
+ * inside an embed are left to the embed, which previews them itself.
  */
 export function markdownLinkHover(
   evt: MouseEvent,
@@ -173,11 +174,19 @@ export function markdownLinkHover(
   if (target?.kind !== "note") {
     return null;
   }
+  const anchor = anchorIn(evt.target, root) as HTMLElement;
+  // An embed (`![[note#^block]]`) is rendered by Obsidian as a note view of
+  // its own, which already triggers `hover-link` for the links inside it.
+  // Triggering it again here would open a second preview for the same link.
+  const embed = anchor.closest(".markdown-embed");
+  if (embed != null && root.contains(embed)) {
+    return null;
+  }
   return {
     event: evt,
     source: HOVER_LINK_SOURCE,
     hoverParent,
-    targetEl: anchorIn(evt.target, root) as HTMLElement,
+    targetEl: anchor,
     linktext: target.linktext,
     sourcePath,
   };
