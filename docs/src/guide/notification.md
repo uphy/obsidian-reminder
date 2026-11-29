@@ -21,6 +21,8 @@ Muted reminders will be in the reminder list's [Overdue section](/guide/list-rem
 
 If you click `Done`, your reminder TODO item will be checked and it will not be shown in the future.
 
+`Done` and `Snooze` find the task line again by its title and the time the popup is shown for, so they still edit the right line when lines were added or removed above it while the popup was open — for example when `Done` on another repeating task in the same note added the next occurrence. If no line has that title and time any more, nothing is changed.
+
 If you open `Snooze`, you can choose how long you want to postpone the task.
 
 <img :src="$withBase('/images/notification-builtin-remind-me-later.png')" width="400px">

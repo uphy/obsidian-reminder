@@ -1,5 +1,6 @@
 import { onLanguageChange, t, tn } from "i18n";
 import type ReminderPlugin from "main";
+import type { ReminderTodoEdit } from "model/content";
 import { noteNameOf } from "model/note/reader";
 import {
   hasUnreadableRepeatRule,
@@ -423,8 +424,7 @@ export class ReminderPluginUI {
         }
         reminder.time = time;
         reminder.muteNotification = false;
-        // Callback is synchronous; both calls are fire-and-forget here.
-        void this.plugin.fileSystem.updateReminder(reminder, false);
+        this.applyToLine(reminder, { checked: false, time }, shownTime);
         void this.plugin.data.save(true);
       },
       done: () => {
@@ -438,8 +438,11 @@ export class ReminderPluginUI {
           return;
         }
         reminder.muteNotification = false;
-        // Callback is synchronous; both calls are fire-and-forget here.
-        void this.plugin.fileSystem.updateReminder(reminder, true);
+        this.applyToLine(
+          reminder,
+          { checked: true, time: shownTime },
+          shownTime,
+        );
         this.plugin.reminders.removeReminder(reminder);
         void this.plugin.data.save(true);
       },
@@ -504,6 +507,23 @@ export class ReminderPluginUI {
       },
     };
     this.reminderNotifier.show(reminder, actions, trigger);
+  }
+
+  /**
+   * Writes "Done" / "Remind me later" of a line reminder to its task line.
+   *
+   * The line is looked up again by title and `shownTime` rather than trusted
+   * by row: while the notification was open, the file may have changed, e.g.
+   * "Done" on another recurring task of the same note inserted a line above
+   * (#89). When no line matches any more, nothing is written.
+   */
+  private applyToLine(
+    reminder: Reminder,
+    edit: ReminderTodoEdit,
+    shownTime: DateTime,
+  ) {
+    // Callback is synchronous; the write is fire-and-forget here.
+    void this.plugin.fileSystem.updateReminder(reminder, edit, shownTime);
   }
 
   /**

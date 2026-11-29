@@ -1,6 +1,7 @@
 import { MarkdownDocument, modifyReminder, parseReminder } from "model/format";
 import type { ReminderEdit } from "model/format";
 import type { Reminder } from "model/reminder";
+import type { DateTime } from "model/time";
 import type { Todo } from "./format/markdown";
 
 export type ReminderTodoEdit = ReminderEdit & {
@@ -38,8 +39,67 @@ export class Content {
     }
   }
 
-  public async updateReminder(reminder: Reminder, edit: ReminderTodoEdit) {
-    await this.modifyReminderLine(reminder, edit);
+  /**
+   * Applies `edit` to the line `reminder` was read from.
+   *
+   * `reminder` may come from an earlier read of the file: a notification
+   * keeps the reminder it was shown for while the file changes underneath
+   * it (completing a recurring task inserts a line above it, the user edits
+   * the note). Its row is then only a hint, so the line is looked up again
+   * by title, time and done state (see `locate()`), and nothing is written
+   * when no line matches any more.
+   *
+   * @param expectedTime the time the line is expected to hold. Defaults to
+   *   `reminder.time`; pass the shown time when `reminder.time` has already
+   *   been moved to the new time.
+   * @returns whether a line was changed
+   */
+  public async updateReminder(
+    reminder: Reminder,
+    edit: ReminderTodoEdit,
+    expectedTime: DateTime = reminder.time,
+  ): Promise<boolean> {
+    const target = this.locate(reminder, expectedTime);
+    if (target === null) {
+      console.warn(
+        "The reminder's line is no longer in the file: reminder=%o",
+        reminder,
+      );
+      return false;
+    }
+    return this.modifyReminderLine(target, edit);
+  }
+
+  /**
+   * Finds the reminder in the current text that stands for `reminder`: same
+   * title, `expectedTime`, same done state. The one on `reminder`'s row wins;
+   * otherwise the nearest one, as the line has most likely moved by a few
+   * rows.
+   */
+  private locate(reminder: Reminder, expectedTime: DateTime): Reminder | null {
+    const row = reminder.row();
+    if (row === undefined) {
+      return null;
+    }
+    let found: Reminder | null = null;
+    let foundDistance = Infinity;
+    for (const candidate of this.getReminders(false)) {
+      const candidateRow = candidate.row();
+      if (
+        candidateRow === undefined ||
+        candidate.title !== reminder.title ||
+        candidate.done !== reminder.done ||
+        !candidate.time.equals(expectedTime)
+      ) {
+        continue;
+      }
+      const distance = Math.abs(candidateRow - row);
+      if (distance < foundDistance) {
+        found = candidate;
+        foundDistance = distance;
+      }
+    }
+    return found;
   }
 
   private async modifyReminderLine(reminder: Reminder, edit: ReminderTodoEdit) {
