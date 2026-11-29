@@ -393,6 +393,39 @@ describe("Reminders#replaceFile()", (): void => {
 
     expect(reminders.reminders[0]?.muteNotification).toBe(false);
   });
+  test("a line reminder whose title changed on the same line stays muted", (): void => {
+    // A rescan after the Tasks plugin's global filter changed renames the
+    // reminder; a dismissed one must not notify again.
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("TODO Pay rent", "2021-09-08 10:00");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      makeReminder("Pay rent", "2021-09-08 10:00"),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(true);
+  });
+
+  test("a line reminder whose title changed on another line is not muted", (): void => {
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("TODO Pay rent", "2021-09-08 10:00");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      Reminder.ofLine(
+        "file.md",
+        "Pay rent",
+        DateTime.parse("2021-09-08 10:00"),
+        1,
+        false,
+      ),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(false);
+  });
 });
 
 describe("Reminders#timeOfDay()", (): void => {

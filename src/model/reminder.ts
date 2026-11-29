@@ -251,11 +251,26 @@ export class Reminders {
         return false;
       }
       const keyToMuteNotification = new Map<string, boolean>();
+      // A line reminder's key holds its title, so a rescan that only changes
+      // the title (the Tasks plugin's global filter added or removed from it)
+      // would lose the flag and notify an already dismissed reminder again.
+      // Fall back to the line and time it was read from.
+      const lineToMuteNotification = new Map<string, boolean>();
       for (const reminder of oldReminders) {
         keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
+        const lineKey = Reminders.lineKey(reminder);
+        if (lineKey !== undefined) {
+          lineToMuteNotification.set(lineKey, reminder.muteNotification);
+        }
       }
       for (const reminder of reminders) {
-        const mute = keyToMuteNotification.get(reminder.key());
+        let mute = keyToMuteNotification.get(reminder.key());
+        if (mute === undefined) {
+          const lineKey = Reminders.lineKey(reminder);
+          if (lineKey !== undefined) {
+            mute = lineToMuteNotification.get(lineKey);
+          }
+        }
         keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
         if (mute !== undefined) {
           reminder.muteNotification = mute;
@@ -266,6 +281,14 @@ export class Reminders {
     this.fileToReminders.set(filePath, reminders);
     this.sortReminders();
     return true;
+  }
+
+  private static lineKey(reminder: Reminder): string | undefined {
+    const row = reminder.row();
+    if (row === undefined) {
+      return undefined;
+    }
+    return [row, reminder.time.toString()].join(KEY_SEPARATOR);
   }
 
   private equals(r1: Array<Reminder>, r2: Array<Reminder>) {
