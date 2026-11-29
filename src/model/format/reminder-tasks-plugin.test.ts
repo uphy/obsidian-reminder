@@ -49,6 +49,20 @@ describe("TasksPluginReminderLine", (): void => {
     // non-ASCII tag (https://github.com/uphy/obsidian-reminder/issues/169)
     expect(parse("Task1 #zokjfkdsaób 📅 2021-09-08").getTitle()).toBe("Task1");
   });
+  test("getTitle() - remove the Tasks plugin's global filter (#305)", (): void => {
+    const parse = (line: string, removeTags: boolean) =>
+      TasksPluginReminderModel.parse(line, false, removeTags, false, "TODO");
+    const parsed = parse("TODO Task1 #task 📅 2021-09-08", true);
+    expect(parsed.getTitle()).toBe("Task1");
+    // Only the title drops it: the line keeps the filter the Tasks plugin
+    // needs to recognize the task, also across a clone (recurrence).
+    expect(parsed.toMarkdown()).toBe("TODO Task1 #task 📅 2021-09-08");
+    expect(parsed.clone().getTitle()).toBe("Task1");
+    // Follows "Remove tags from reminder title": kept while it is off.
+    expect(parse("TODO Task1 📅 2021-09-08", false).getTitle()).toBe(
+      "TODO Task1",
+    );
+  });
   test("setDueDate() - a tag inside a code span survives a date edit", (): void => {
     // Regression guard for the tag-preservation split (#311): the date edit
     // rewrites the whole 📅 token text, so the tag must have been split out of
@@ -549,12 +563,32 @@ describe("TasksPluginFormat - done state from Tasks plugin dates (#374)", (): vo
   });
 });
 
+describe("TasksPluginFormat - global filter from the Tasks plugin (#305)", (): void => {
+  test("the configured global filter is removed from the title", (): void => {
+    const spans = parseLine("- [ ] TODO Buy milk 📅 2026-10-06", {
+      removeTags: true,
+      globalFilter: "TODO",
+    });
+    expect(spans).toHaveLength(1);
+    expect(spans[0]!.reminder.title).toBe("Buy milk");
+  });
+
+  test("the global filter stays while tags are not removed", (): void => {
+    const spans = parseLine("- [ ] TODO Buy milk 📅 2026-10-06", {
+      globalFilter: "TODO",
+    });
+    expect(spans[0]!.reminder.title).toBe("TODO Buy milk");
+  });
+});
+
 function parseLine(
   markdown: string,
   options: {
     customEmoji?: boolean;
     dueDateFallback?: boolean;
     statuses?: Array<TaskStatus>;
+    removeTags?: boolean;
+    globalFilter?: string;
   } = {},
 ) {
   const sut = new TasksPluginFormat();
@@ -575,6 +609,18 @@ function parseLine(
     config.setParameterValue(
       ReminderFormatParameterKey.useReminderTimeFallbackForTasksPlugin,
       options.dueDateFallback,
+    );
+  }
+  if (options.removeTags !== undefined) {
+    config.setParameterValue(
+      ReminderFormatParameterKey.removeTagsForTasksPlugin,
+      options.removeTags,
+    );
+  }
+  if (options.globalFilter !== undefined) {
+    config.setParameterValue(
+      ReminderFormatParameterKey.tasksPluginGlobalFilter,
+      options.globalFilter,
     );
   }
   sut.setConfig(config);

@@ -2,7 +2,11 @@ import type { Todo } from "model/format/markdown";
 import { DATE_TIME_FORMATTER, DateTime } from "model/time";
 import { moment } from "model/moment";
 import { ReminderFormatParameterKey } from "./reminder-base";
-import { TasksLikeReminderFormat, removeTags } from "./reminder-tasks-like";
+import {
+  TasksLikeReminderFormat,
+  removeGlobalFilter,
+  removeTags,
+} from "./reminder-tasks-like";
 import type { TasksLikeReminderModel } from "./reminder-tasks-like";
 import { Symbol, Tokens, splitBySymbol } from "./splitter";
 import type { Token } from "./splitter";
@@ -37,11 +41,13 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     useCustomEmoji?: boolean,
     removeTags?: boolean,
     useDueDateFallback?: boolean,
+    globalFilter?: string,
   ): TasksPluginReminderModel {
     return new TasksPluginReminderModel(
       useCustomEmoji ?? false,
       removeTags ?? false,
       useDueDateFallback ?? false,
+      globalFilter ?? "",
       new Tokens(splitBySymbol(line, this.allSymbols)),
     );
   }
@@ -50,13 +56,14 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     private useCustomEmoji: boolean,
     private removeTags: boolean,
     private useDueDateFallback: boolean,
+    private globalFilter: string,
     private tokens: Tokens,
   ) {}
 
   getTitle(): string | null {
     let title = this.tokens.getTokenText("", true);
     if (title != null && this.removeTags) {
-      title = removeTags(title);
+      title = removeTags(removeGlobalFilter(title, this.globalFilter));
     }
     return title;
   }
@@ -201,6 +208,7 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
       this.useCustomEmoji,
       this.removeTags,
       this.useDueDateFallback,
+      this.globalFilter,
     );
   }
 
@@ -392,6 +400,7 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
       this.useCustomEmoji(),
       this.removeTagsEnabled(),
       this.useDueDateFallback(),
+      this.globalFilter(),
     );
     if (this.useCustomEmoji()) {
       if (this.useDueDateFallback()) {
@@ -431,6 +440,12 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
     );
   }
 
+  private globalFilter() {
+    return this.config.getParameter(
+      ReminderFormatParameterKey.tasksPluginGlobalFilter,
+    );
+  }
+
   private useCustomEmoji() {
     return this.config.getParameter(
       ReminderFormatParameterKey.useCustomEmojiForTasksPlugin,
@@ -457,6 +472,7 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
       this.useCustomEmoji(),
       this.removeTagsEnabled(),
       this.useDueDateFallback(),
+      this.globalFilter(),
     );
     parsed.setTime(time, insertAt);
     if (this.useCustomEmoji() && parsed.getDueDate() == null) {

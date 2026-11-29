@@ -51,6 +51,10 @@ export class ReminderFormatParameterKey<T> {
     );
   static readonly removeTagsForTasksPlugin =
     new ReminderFormatParameterKey<boolean>("removeTagsForTasksPlugin", false);
+  // The Tasks plugin's own "Global filter" setting, read from that plugin at
+  // load time (see `main.ts`). Removed from titles together with the tags.
+  static readonly tasksPluginGlobalFilter =
+    new ReminderFormatParameterKey<string>("tasksPluginGlobalFilter", "");
   static readonly useReminderTimeFallbackForTasksPlugin =
     new ReminderFormatParameterKey<boolean>(
       "useReminderTimeFallbackForTasksPlugin",

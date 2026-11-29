@@ -134,6 +134,24 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test("the Tasks plugin's global filter is removed with the tags (#305)", (): void => {
+      util.testParse({
+        inputMarkdown: "- [ ] TODO Buy milk #shopping [due:: 2025-05-17]",
+        expectedTime: "2025-05-17",
+        expectedTitle: "Buy milk",
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.removeTagsForTasksPlugin,
+            true,
+          );
+          config.setParameterValue(
+            ReminderFormatParameterKey.tasksPluginGlobalFilter,
+            "TODO",
+          );
+        },
+      });
+    });
+
     test("tags are kept by default", (): void => {
       util.testParse({
         inputMarkdown: "- [ ] Buy milk #shopping [due:: 2025-05-17]",
