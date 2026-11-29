@@ -8,6 +8,14 @@ export type ReminderTodoEdit = ReminderEdit & {
   checked?: boolean;
 };
 
+/**
+ * What `Content.updateReminder()` did: `"written"` the line was changed,
+ * `"missing"` no line matches the reminder any more, `"refused"` the line is
+ * there but its format can't apply the edit (e.g. completing a Tasks
+ * recurring task whose series has ended).
+ */
+export type ReminderUpdateResult = "written" | "missing" | "refused";
+
 export class Content {
   private doc: MarkdownDocument;
 
@@ -52,22 +60,24 @@ export class Content {
    * @param expectedTime the time the line is expected to hold. Defaults to
    *   `reminder.time`; pass the shown time when `reminder.time` has already
    *   been moved to the new time.
-   * @returns whether a line was changed
+   * @returns whether a line was changed, and if not, why
    */
   public async updateReminder(
     reminder: Reminder,
     edit: ReminderTodoEdit,
     expectedTime: DateTime = reminder.time,
-  ): Promise<boolean> {
+  ): Promise<ReminderUpdateResult> {
     const target = this.locate(reminder, expectedTime);
     if (target === null) {
       console.warn(
         "The reminder's line is no longer in the file: reminder=%o",
         reminder,
       );
-      return false;
+      return "missing";
     }
-    return this.modifyReminderLine(target, edit);
+    return (await this.modifyReminderLine(target, edit))
+      ? "written"
+      : "refused";
   }
 
   /**

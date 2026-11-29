@@ -137,7 +137,7 @@ describe("ReminderPluginFileSystem#updateReminder()", (): void => {
       fileSystem.updateReminder(b, { checked: true }, time),
     ]);
 
-    expect(results).toEqual([true, true]);
+    expect(results).toEqual(["written", "written"]);
     expect(text()).toBe(
       "- [x] a (@2021-09-14 10:00)\n- [x] b (@2021-09-14 10:00)\n",
     );
@@ -157,7 +157,7 @@ describe("ReminderPluginFileSystem#updateReminder()", (): void => {
     ]);
 
     expect(results[0].status).toBe("rejected");
-    expect(results[1]).toEqual({ status: "fulfilled", value: true });
+    expect(results[1]).toEqual({ status: "fulfilled", value: "written" });
     expect(text()).toBe(
       "- [ ] a (@2021-09-14 10:00)\n- [x] b (@2021-09-14 10:00)\n",
     );
@@ -170,7 +170,7 @@ describe("ReminderPluginFileSystem#updateReminder()", (): void => {
     const a = Reminder.ofLine("a.md", "a", time, 0, false);
 
     expect(await fileSystem.updateReminder(a, { checked: true }, time)).toBe(
-      false,
+      "missing",
     );
     expect(text()).toBe(initial);
   });

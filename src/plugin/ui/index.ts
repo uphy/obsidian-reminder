@@ -1,6 +1,5 @@
 import { onLanguageChange, t, tn } from "i18n";
 import type ReminderPlugin from "main";
-import type { ReminderTodoEdit } from "model/content";
 import { noteNameOf } from "model/note/reader";
 import {
   hasUnreadableRepeatRule,
@@ -27,6 +26,8 @@ import {
 import { refreshCommandNames, registerCommands } from "plugin/commands";
 import type { WriteResult } from "plugin/note-reminders";
 import { showPauseDurationChooser } from "plugin/dnd";
+import { applyLineAction } from "plugin/line-reminders";
+import type { LineReminderAction } from "plugin/line-reminders";
 import { rebuildMarkdownViews } from "plugin/obsidian-hack/leaf";
 import { monkeyPatchConsole } from "plugin/obsidian-hack/obsidian-debug-mobile";
 import { VIEW_TYPE_REMINDER_LIST } from "./constants";
@@ -424,7 +425,7 @@ export class ReminderPluginUI {
         }
         reminder.time = time;
         reminder.muteNotification = false;
-        this.applyToLine(reminder, { checked: false, time }, shownTime);
+        this.applyToLine(reminder, { type: "snooze", shownTime, time });
         void this.plugin.data.save(true);
       },
       done: () => {
@@ -438,11 +439,7 @@ export class ReminderPluginUI {
           return;
         }
         reminder.muteNotification = false;
-        this.applyToLine(
-          reminder,
-          { checked: true, time: shownTime },
-          shownTime,
-        );
+        this.applyToLine(reminder, { type: "done", shownTime });
         this.plugin.reminders.removeReminder(reminder);
         void this.plugin.data.save(true);
       },
@@ -512,18 +509,35 @@ export class ReminderPluginUI {
   /**
    * Writes "Done" / "Remind me later" of a line reminder to its task line.
    *
-   * The line is looked up again by title and `shownTime` rather than trusted
-   * by row: while the notification was open, the file may have changed, e.g.
-   * "Done" on another recurring task of the same note inserted a line above
-   * (#89). When no line matches any more, nothing is written.
+   * The line is looked up again by title and the time the notification was
+   * shown for rather than trusted by row: while the notification was open,
+   * the file may have changed, e.g. "Done" on another recurring task of the
+   * same note inserted a line above (#89), or sync brought in another
+   * device's edit (#85). When no line matches any more, nothing is written
+   * and the user is told (see `applyLineAction()`).
    */
-  private applyToLine(
-    reminder: Reminder,
-    edit: ReminderTodoEdit,
-    shownTime: DateTime,
-  ) {
+  private applyToLine(reminder: Reminder, action: LineReminderAction) {
     // Callback is synchronous; the write is fire-and-forget here.
-    void this.plugin.fileSystem.updateReminder(reminder, edit, shownTime);
+    void applyLineAction(
+      {
+        write: (r, edit, expectedTime) =>
+          this.plugin.fileSystem.updateReminder(r, edit, expectedTime),
+        reload: async (path) => {
+          const file = this.plugin.app.vault.getAbstractFileByPath(path);
+          if (
+            file != null &&
+            (await this.plugin.fileSystem.reloadRemindersInFile(file))
+          ) {
+            this.reload(true);
+          }
+        },
+        notify: (message) => {
+          new Notice(message);
+        },
+      },
+      reminder,
+      action,
+    );
   }
 
   /**
