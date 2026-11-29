@@ -15,6 +15,8 @@ Built-in notification looks like the following:
 
 When you click the file name(in the above example, `Errands.md`), the reminder will be [muted](#mute-notification) once, and the file will be opened.
 
+Links and tags in the reminder's title work as they do in a note: clicking a link opens the linked note (hold <kbd>Ctrl</kbd>, or <kbd>Cmd</kbd> on macOS, to open it in a new tab), and clicking a tag opens search for that tag. The [toast](#toast-style) stays open so you can still act on the reminder. The [modal](#toast-style) closes, as it would cover the note, and the reminder is [muted](#mute-notification) once, as when you click the file name.
+
 :::tip
 Muted reminders will be in the reminder list's [Overdue section](/guide/list-reminders.html#overdue-reminders).
 :::

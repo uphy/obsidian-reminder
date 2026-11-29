@@ -14,6 +14,10 @@
   // a new tab; called without one from the Alt+O / Ctrl+O shortcut.
   export let onOpenFile: (evt?: MouseEvent) => void;
   export let onMute: () => void;
+  // Called after a link or a tag in the title was opened. The modal closes on
+  // it, as it would otherwise cover the note or search it opened; the toast
+  // sits in a corner and stays.
+  export let onLinkOpened: () => void = () => {};
   export let onPauseAllNotifications: () => void;
   export let onMuteAll: () => void;
   // "modal": Obsidian's centered dialog (default, unchanged behavior).
@@ -139,7 +143,11 @@ instances (older toasts; see `shortcutsEnabled`) are excluded inside
     </button>
   {/if}
   <h3 class="reminder-title" aria-label={reminder.title}>
-    <Markdown markdown={reminder.title} sourcePath={reminder.file} />
+    <Markdown
+      markdown={reminder.title}
+      sourcePath={reminder.file}
+      {onLinkOpened}
+    />
   </h3>
   {#if origin != null}
     <div class="reminder-note-origin">

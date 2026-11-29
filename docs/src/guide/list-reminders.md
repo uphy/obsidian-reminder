@@ -16,6 +16,8 @@ Reminders defined in your all of the markdown files are listed like below:
 If you click the reminder, the file in which you defined the reminder will be opened.
 If a tab already shows that file (even a pinned one), that tab is reused instead of opening a new one.
 
+Links and tags in a reminder's title work as they do in a note: clicking a link opens the linked note instead of the reminder's file, and clicking a tag opens search for that tag. Clicking anywhere else on the row opens the reminder's file as above.
+
 [Note reminders](/guide/note-reminders.html) are listed together with task reminders. They are marked with a note icon. When you read more than one property, the name of the property they come from is shown after the title. Clicking one opens the note.
 
 ### Opening a reminder in a new tab

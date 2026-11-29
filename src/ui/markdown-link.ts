@@ -1,0 +1,87 @@
+/**
+ * Clicks on the links and tags inside a reminder title rendered by
+ * `Markdown.svelte` (the reminder list and the reminder popup).
+ *
+ * `MarkdownRenderer` draws `[[link]]` as `a.internal-link` and `#tag` as
+ * `a.tag`, but Obsidian only follows those inside its own note views. Outside
+ * them nothing handles the click, so the browser follows the anchor's `href`
+ * and the operating system is asked to open an `app://obsidian.md/...` URL.
+ */
+
+/** What a click on a rendered reminder title points at. */
+export type MarkdownLinkTarget =
+  { kind: "note"; linktext: string } | { kind: "tag"; tag: string };
+
+/** How a link or a tag is opened; the Obsidian calls behind it. */
+export interface MarkdownLinkOpener {
+  /** `evt` decides whether the note opens in a new tab. */
+  openNote(linktext: string, evt: MouseEvent): void;
+  /** `query` is a search query, e.g. `tag:#project`. */
+  search(query: string): void;
+}
+
+/**
+ * The link or tag the click landed on, or null when it landed elsewhere in
+ * the title (then the click is left to the surrounding element). Only anchors
+ * inside `root` count, so a title rendered inside a link-like parent doesn't
+ * pick the parent up.
+ */
+export function markdownLinkTarget(
+  target: EventTarget | null,
+  root: Element,
+): MarkdownLinkTarget | null {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const anchor = target.closest("a");
+  if (anchor == null || !root.contains(anchor)) {
+    return null;
+  }
+  if (anchor.classList.contains("internal-link")) {
+    const linktext =
+      anchor.getAttribute("data-href") ?? anchor.getAttribute("href");
+    return linktext ? { kind: "note", linktext } : null;
+  }
+  if (anchor.classList.contains("tag")) {
+    const href = anchor.getAttribute("href");
+    const tag = href?.startsWith("#") ? href : anchor.textContent?.trim();
+    return tag ? { kind: "tag", tag } : null;
+  }
+  return null;
+}
+
+/** The search query Obsidian itself uses when a tag is clicked. */
+export function tagSearchQuery(tag: string): string {
+  return `tag:${tag.startsWith("#") ? tag : `#${tag}`}`;
+}
+
+/**
+ * Opens the link or tag the click landed on. Returns whether it did; when it
+ * did, the click's default action (following the `href`) is prevented and the
+ * click doesn't reach the parent, so clicking a link in a list row doesn't
+ * also open the reminder's own note.
+ *
+ * Handles a left click and a middle click (`auxclick` with button 1, which
+ * `Keymap.isModEvent()` reads as "new tab"); other buttons are ignored.
+ */
+export function handleMarkdownLinkClick(
+  evt: MouseEvent,
+  root: Element,
+  opener: MarkdownLinkOpener,
+): boolean {
+  if (evt.button !== 0 && evt.button !== 1) {
+    return false;
+  }
+  const target = markdownLinkTarget(evt.target, root);
+  if (target == null) {
+    return false;
+  }
+  evt.preventDefault();
+  evt.stopPropagation();
+  if (target.kind === "note") {
+    opener.openNote(target.linktext, evt);
+  } else {
+    opener.search(tagSearchQuery(target.tag));
+  }
+  return true;
+}
