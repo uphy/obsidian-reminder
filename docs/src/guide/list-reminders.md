@@ -18,6 +18,8 @@ If a tab already shows that file (even a pinned one), that tab is reused instead
 
 Links and tags in a reminder's title work as they do in a note: clicking a link opens the linked note instead of the reminder's file, and clicking a tag opens search for that tag. An external link opens in the browser without opening the reminder's file. Clicking anywhere else on the row opens the reminder's file as above.
 
+An embed in the title, such as `![[Project#^next-step]]`, shows the embedded block's text in line with the rest of the title, and the links and tags inside it work the same way.
+
 [Note reminders](/guide/note-reminders.html) are listed together with task reminders. They are marked with a note icon. When you read more than one property, the name of the property they come from is shown after the title. Clicking one opens the note.
 
 ### Opening a reminder in a new tab
