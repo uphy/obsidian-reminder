@@ -21,8 +21,8 @@ export interface MarkdownLinkOpener {
 }
 
 /**
- * The link or tag the click landed on, or null when it landed elsewhere in
- * the title (then the click is left to the surrounding element). Only anchors
+ * The link or tag the click landed on, or null when it landed outside any
+ * anchor in the title (then the click is left to the surrounding element). Only anchors
  * inside `root` count, so a title rendered inside a link-like parent doesn't
  * pick the parent up.
  */
@@ -49,7 +49,7 @@ export function markdownLinkTarget(
     const tag = href?.startsWith("#") ? href : anchor.textContent?.trim();
     return tag ? { kind: "tag", tag } : null;
   }
-  return null;
+  return { kind: "other" };
 }
 
 /** The search query Obsidian itself uses when a tag is clicked. */
@@ -62,6 +62,10 @@ export function tagSearchQuery(tag: string): string {
  * did, the click's default action (following the `href`) is prevented and the
  * click doesn't reach the parent, so clicking a link in a list row doesn't
  * also open the reminder's own note.
+ *
+ * Any other anchor, such as an external link, keeps its default action, so
+ * Obsidian still opens it in the browser, but the click doesn't reach the
+ * parent either. It returns false then, since nothing was opened here.
  *
  * Handles a left click and a middle click (`auxclick` with button 1, which
  * `Keymap.isModEvent()` reads as "new tab"); other buttons are ignored.
@@ -78,8 +82,11 @@ export function handleMarkdownLinkClick(
   if (target == null) {
     return false;
   }
-  evt.preventDefault();
   evt.stopPropagation();
+  if (target.kind === "other") {
+    return false;
+  }
+  evt.preventDefault();
   if (target.kind === "note") {
     opener.openNote(target.linktext, evt);
   } else {

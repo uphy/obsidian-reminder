@@ -93,10 +93,16 @@ describe("markdownLinkTarget()", (): void => {
     });
   });
 
-  test("plain text and external links are left alone", (): void => {
+  test("plain text is no link", (): void => {
     const root = renderedTitle();
     expect(markdownLinkTarget(anchor(root, "p"), root)).toBeNull();
-    expect(markdownLinkTarget(anchor(root, ".external-link"), root)).toBeNull();
+  });
+
+  test("an external link is some other anchor", (): void => {
+    const root = renderedTitle();
+    expect(markdownLinkTarget(anchor(root, ".external-link"), root)).toEqual({
+      kind: "other",
+    });
   });
 
   test("a link rendered in another window is found", (): void => {
@@ -209,5 +215,23 @@ describe("handleMarkdownLinkClick()", (): void => {
     expect(opener.calls).toEqual([]);
     expect(evt.defaultPrevented).toBe(false);
     expect(rowClicked).toBe(true);
+  });
+
+  test("an external link keeps its default action but doesn't reach the row", (): void => {
+    const root = renderedTitle();
+    let rowClicked = false;
+    document.body.addEventListener("click", () => {
+      rowClicked = true;
+    });
+    const opener = recordingOpener();
+    const { handled, evt } = click(
+      anchor(root, ".external-link"),
+      root,
+      opener,
+    );
+    expect(handled).toBe(false);
+    expect(opener.calls).toEqual([]);
+    expect(evt.defaultPrevented).toBe(false);
+    expect(rowClicked).toBe(false);
   });
 });
