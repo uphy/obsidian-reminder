@@ -35,6 +35,10 @@ To show long titles in full, wrap them onto more lines with a [CSS snippet](http
 ```css
 .workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-item {
   height: auto;
+  min-height: var(--input-height);
+  align-items: flex-start;
+}
+.workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-title-row {
   align-items: flex-start;
 }
 .workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-title-row,
@@ -44,7 +48,7 @@ To show long titles in full, wrap them onto more lines with a [CSS snippet](http
 }
 ```
 
-`overflow-wrap: anywhere` also breaks a long URL or a word with no spaces, such as a title in Chinese or Japanese. The name of the file or property a reminder comes from stays on one line.
+`overflow-wrap: anywhere` also breaks a long URL or a word with no spaces, such as a title in Chinese or Japanese. A title that fits keeps the row at its usual height, and the name of the file or property a reminder comes from stays on one line, next to the first line of the title.
 
 The list marks its parts with these classes for snippets:
 
