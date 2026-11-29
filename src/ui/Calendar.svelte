@@ -1,8 +1,11 @@
 <script lang="typescript">
-  import { monthShortName, weekdayShortName } from "i18n";
   import { moment } from "model/moment";
   import { createEventDispatcher, onMount } from "svelte";
-  import { Calendar } from "./calendar";
+  import {
+    Calendar,
+    calendarMonthShortName,
+    calendarWeekdayShortName,
+  } from "./calendar";
   import { TimedInputHandler } from "./timed-input-handler";
 
   export let value: moment.Moment = moment();
@@ -17,11 +20,11 @@
     value.startOf("day"),
     weekStart,
   );
-  // Day names come from the plugin's own translations rather than from
-  // moment, so the calendar header follows the language setting even when
-  // moment has no locale data for it.
+  // Day names come from the plugin's own translations when it has them, so
+  // the header follows the language setting even when moment has no locale
+  // data for it; otherwise from the app's moment locale (see calendar.ts).
   $: daysOfWeek = Array.from({ length: 7 }, (_, i) =>
-    weekdayShortName(calendar.weekStart + i),
+    calendarWeekdayShortName(calendar.weekStart + i),
   );
   let table: HTMLElement;
   let slot: HTMLElement;
@@ -135,7 +138,7 @@
       >&lt;</button
     >
     <span class="month"
-      >{monthShortName(calendar.current.monthStart.month())}</span
+      >{calendarMonthShortName(calendar.current.monthStart.month())}</span
     >
     <span class="year">{calendar.current.monthStart.format("YYYY")}</span>
     <button tabindex="-1" class="month-nav" on:click={() => nextMonth()}
