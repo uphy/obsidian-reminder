@@ -10,7 +10,10 @@
 
 /** What a click on a rendered reminder title points at. */
 export type MarkdownLinkTarget =
-  { kind: "note"; linktext: string } | { kind: "tag"; tag: string };
+  | { kind: "note"; linktext: string }
+  | { kind: "tag"; tag: string }
+  /** Any other anchor, e.g. an external link, which the browser follows. */
+  | { kind: "other" };
 
 /** How a link or a tag is opened; the Obsidian calls behind it. */
 export interface MarkdownLinkOpener {
