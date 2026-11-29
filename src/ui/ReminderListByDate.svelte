@@ -31,8 +31,12 @@
            vault left the reminder list empty. A `Reminder` carries no id that
            is unique across the list, so there is nothing better to key on. -->
       {#each reminders as reminder, i (i)}
+        <!-- The `reminder-plugin-list-*` classes are a public hook for CSS
+             snippets (e.g. wrapping long titles, see the "List Reminders"
+             docs). Keep their names stable: the other classes here get
+             scoped by Svelte and are not meant to be targeted. -->
         <button
-          class="reminder-list-item hover-highlight"
+          class="reminder-list-item reminder-plugin-list-item hover-highlight"
           aria-label={tooltip(reminder)}
           draggable="true"
           on:dragstart={(e) => {
@@ -45,16 +49,16 @@
           <span class="reminder-time">
             {timeToString(reminder.time)}
           </span>
-          <div class="reminder-title-container">
+          <div class="reminder-title-container reminder-plugin-list-title-row">
             {#if reminder.isNote()}
               <span class="reminder-note-icon" aria-label={t("Note reminder")}
                 ><IconText icon="file-text" /></span
               >
             {/if}
-            <span class="reminder-title">
+            <span class="reminder-title reminder-plugin-list-title">
               <Markdown markdown={reminder.title} sourcePath={reminder.file} />
             </span>
-            <span class="reminder-file">
+            <span class="reminder-file reminder-plugin-list-origin">
               {listOrigin(reminder)}
             </span>
           </div>

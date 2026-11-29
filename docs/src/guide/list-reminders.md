@@ -26,6 +26,35 @@ Clicking a reminder replaces the note in the current tab. To keep the note you'r
 
 To open a new tab on every click, turn on [Always open notes in a new tab](/setting/#always-open-notes-in-a-new-tab). Either way, a tab that already shows the note is reused.
 
+### Wrapping long titles
+
+Each reminder takes one line, and a title that doesn't fit is cut off with an ellipsis. Hover over the reminder to see its full title.
+
+To show long titles in full, wrap them onto more lines with a [CSS snippet](https://help.obsidian.md/snippets). Save the following as a `.css` file in your vault's `.obsidian/snippets` folder, then turn it on under **Settings → Appearance → CSS snippets**:
+
+```css
+.workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-item {
+  height: auto;
+  align-items: flex-start;
+}
+.workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-title-row,
+.workspace-leaf-content[data-type="reminder-list"] .reminder-plugin-list-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+```
+
+`overflow-wrap: anywhere` also breaks a long URL or a word with no spaces, such as a title in Chinese or Japanese. The name of the file or property a reminder comes from stays on one line.
+
+The list marks its parts with these classes for snippets:
+
+| Class | Element |
+| --- | --- |
+| `reminder-plugin-list-item` | One reminder in the list |
+| `reminder-plugin-list-title-row` | The title and the name of the file or property it comes from |
+| `reminder-plugin-list-title` | The title |
+| `reminder-plugin-list-origin` | The name of the file or property the reminder comes from |
+
 ## Overdue Reminders
 
 Reminders whose time has passed are displayed in the `Overdue` section in reminder list view, whether or not you [muted](/guide/notification.html#mute-notification) them. This keeps the list meaningful even when [Enable reminder notifications](/setting/#enable-reminder-notifications) is off.
