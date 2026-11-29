@@ -55,6 +55,25 @@ for arg in "$@"; do
   esac
 done
 
+# `open` hands the caller's environment to the app it launches, so without
+# this Obsidian would inherit the environment of whichever agent session ran
+# this script. Orca tags every process of an agent session through
+# ORCA_PROVIDER_TREE and, when that session closes, SIGKILLs every process
+# still carrying the tag, Obsidian included. Strip that tag and the rest of
+# the agent session's variables (Orca's and Claude Code's) so Obsidian
+# outlives the session that started it.
+open_detached() {
+  local unset_args=() name
+  while IFS= read -r name; do
+    case "$name" in
+      ORCA_* | CLAUDE* | AI_AGENT | AGENT_BROWSER_SESSION) unset_args+=(-u "$name") ;;
+    esac
+  done < <(compgen -e)
+  # "${arr[@]+...}" keeps macOS's bash 3.2 from failing on an empty array
+  # under set -u.
+  env ${unset_args[@]+"${unset_args[@]}"} open "$@"
+}
+
 cdp_version_json() {
   curl -s --max-time 2 "http://127.0.0.1:${PORT}/json/version" 2>/dev/null || true
 }
@@ -111,7 +130,7 @@ ensure_test_vault_open() {
   echo "Vault '$vault' has no window open; opening it..."
   local encoded
   encoded="$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$vault")"
-  open "obsidian://open?vault=${encoded}"
+  open_detached "obsidian://open?vault=${encoded}"
 
   for _ in $(seq 1 60); do
     if [[ "$(vault_page_count "$vault")" != "0" ]]; then
@@ -173,7 +192,7 @@ if pgrep -x "Obsidian" > /dev/null 2>&1; then
 fi
 
 echo "Launching Obsidian with --remote-debugging-port=$PORT..."
-open -a Obsidian --args --remote-debugging-port="$PORT"
+open_detached -a Obsidian --args --remote-debugging-port="$PORT"
 
 echo "Waiting for CDP to become reachable..."
 for _ in $(seq 1 60); do
