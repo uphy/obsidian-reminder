@@ -75,10 +75,11 @@
 </span>
 
 <style>
-  /* A preview opened from the reminder modal would be drawn under it, since
-     popovers sit on a lower layer than modals. Popovers are children of the
-     document body, hence global. */
+  /* A preview opened from the reminder modal or a toast would be drawn under
+     it, since popovers sit on a lower layer than modals and the toast
+     container sits on the notice layer, the highest of the three. Popovers
+     are children of the document body, hence global. */
   :global(.hover-popover.reminder-hover-popover) {
-    z-index: calc(var(--layer-modal) + 1);
+    z-index: calc(var(--layer-notice) + 1);
   }
 </style>
