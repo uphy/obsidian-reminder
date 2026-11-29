@@ -8,8 +8,10 @@ import {
   ReminderFormatParameterKey,
 } from "./reminder-base";
 import type { ReminderFormat, ReminderSpan } from "./reminder-base";
+import { DataviewReminderFormat } from "./reminder-dataview";
 import { DefaultReminderFormat } from "./reminder-default";
 import { KanbanReminderFormat } from "./reminder-kanban-plugin";
+import { TasksPluginFormat } from "./reminder-tasks-plugin";
 
 /** A format that returns fixed spans, to pin down the overlap rule. */
 function fixedFormat(
@@ -169,5 +171,42 @@ describe("Reminder plugin format + Kanban plugin format, dates linked to daily n
     const reparsed = format.parse(doc);
     expect(reparsed).toHaveLength(1);
     expect(reparsed[0]!.reminder.time.toString()).toBe("2023-03-22 09:00");
+  });
+});
+
+describe("Tasks plugin format + another format on one line, different text", (): void => {
+  function times(formats: ReminderFormat[], line: string): string[] {
+    const doc = new MarkdownDocument("file", line);
+    return composite(formats)
+      .parse(doc)
+      .map((s) => s.reminder.time.toString())
+      .sort();
+  }
+
+  test("a Dataview field after a 📅 date is a reminder of its own", (): void => {
+    expect(
+      times(
+        [new TasksPluginFormat(), new DataviewReminderFormat()],
+        "- [ ] Task 📅 2023-03-22 [reminder:: 2023-03-21T10:00]",
+      ),
+    ).toEqual(["2023-03-21 10:00", "2023-03-22"]);
+  });
+
+  test("a Reminder plugin format time after a 📅 date is a reminder of its own", (): void => {
+    expect(
+      times(
+        [new DefaultReminderFormat(), new TasksPluginFormat()],
+        "- [ ] Task 📅 2023-03-22 (@2023-03-21 10:00)",
+      ),
+    ).toEqual(["2023-03-21 10:00", "2023-03-22"]);
+  });
+
+  test("a Kanban date after a 📅 date is a reminder of its own", (): void => {
+    expect(
+      times(
+        [new TasksPluginFormat(), new KanbanReminderFormat()],
+        "- [ ] Card 📅 2023-03-22 @{2023-03-21} @@{10:00}",
+      ),
+    ).toEqual(["2023-03-21 10:00", "2023-03-22"]);
   });
 });
