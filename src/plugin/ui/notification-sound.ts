@@ -26,8 +26,11 @@ export class NotificationSound {
 
   ring() {
     const now = this.deps.now();
+    // A negative difference means the wall clock was set back; treat it as
+    // the interval having passed instead of staying silent until it catches up.
     if (
       this.lastPlayedAt !== undefined &&
+      now >= this.lastPlayedAt &&
       now - this.lastPlayedAt < NOTIFICATION_SOUND_MIN_INTERVAL_MS
     ) {
       return;

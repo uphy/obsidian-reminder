@@ -45,6 +45,14 @@ describe("NotificationSound", (): void => {
     sound.ring();
     expect(played()).toBe(2);
   });
+
+  test("plays again after the clock is set back", (): void => {
+    const { sound, advance, played } = setup();
+    sound.ring();
+    advance(-30 * 60 * 1000);
+    sound.ring();
+    expect(played()).toBe(2);
+  });
 });
 
 describe("WebAudioChime", (): void => {
