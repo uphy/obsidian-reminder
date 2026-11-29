@@ -99,6 +99,22 @@ describe("markdownLinkTarget()", (): void => {
     expect(markdownLinkTarget(anchor(root, ".external-link"), root)).toBeNull();
   });
 
+  test("a link rendered in another window is found", (): void => {
+    // A popout window has its own `Element`, so its nodes fail an
+    // `instanceof Element` check made in the main window.
+    const frame = element("<iframe></iframe>") as HTMLIFrameElement;
+    const frameWindow = frame.contentWindow as Window & typeof window;
+    const root = new frameWindow.DOMParser().parseFromString(
+      '<span><a data-href="Alice" class="internal-link">Alice</a></span>',
+      "text/html",
+    ).body.firstElementChild!;
+    expect(frameWindow.Element).not.toBe(Element);
+    expect(markdownLinkTarget(root.firstElementChild, root)).toEqual({
+      kind: "note",
+      linktext: "Alice",
+    });
+  });
+
   test("an anchor outside the rendered title is ignored", (): void => {
     const outer = element(
       '<a data-href="Outer" class="internal-link"><span>Plain text</span></a>',

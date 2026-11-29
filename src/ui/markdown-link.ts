@@ -30,10 +30,12 @@ export function markdownLinkTarget(
   target: EventTarget | null,
   root: Element,
 ): MarkdownLinkTarget | null {
-  if (!(target instanceof Element)) {
+  // Not `instanceof Element`: in a popout window the nodes belong to that
+  // window, whose `Element` is a different object from this one's.
+  if (target == null || typeof (target as Element).closest !== "function") {
     return null;
   }
-  const anchor = target.closest("a");
+  const anchor = (target as Element).closest("a");
   if (anchor == null || !root.contains(anchor)) {
     return null;
   }
