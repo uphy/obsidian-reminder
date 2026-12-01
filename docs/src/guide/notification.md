@@ -19,6 +19,8 @@ Links and tags in the reminder's title work as they do in a note: clicking a lin
 
 An embed in the title, such as `![[Project#^next-step]]`, shows the embedded block's text, and the links and tags inside it work the same way.
 
+Hovering a link shows a preview of the linked note, as in a note's reading view. The preview comes from the Page preview core plugin, so it needs that plugin turned on. To show it only while you hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS), turn on `Reminder` under the Page preview plugin's settings.
+
 :::tip
 Muted reminders will be in the reminder list's [Overdue section](/guide/list-reminders.html#overdue-reminders).
 :::

@@ -3,7 +3,9 @@
   import { afterUpdate, onDestroy } from "svelte";
   import {
     type MarkdownLinkOpener,
+    createHoverParent,
     handleMarkdownLinkClick,
+    markdownLinkHover,
   } from "./markdown-link";
   import { RenderScope } from "./render-scope";
   export let sourcePath: string;
@@ -36,6 +38,16 @@
     }
   }
 
+  // Hovering a link shows the Page preview core plugin's preview, as it does
+  // in a note's reading view.
+  const hoverParent = createHoverParent();
+  function onMouseOver(evt: MouseEvent) {
+    const hover = markdownLinkHover(evt, span, sourcePath, hoverParent);
+    if (hover != null) {
+      window.app.workspace.trigger("hover-link", hover);
+    }
+  }
+
   // `render()` rather than the deprecated `renderMarkdown()`: only `render()`
   // loads embeds such as `![[note#^block]]`, which `renderMarkdown()` leaves
   // as an empty placeholder showing the link text.
@@ -63,12 +75,13 @@
 </script>
 
 <span>
-  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions a11y-mouse-events-have-key-events -->
   <span
     class="reminder-markdown"
     bind:this={span}
     on:click={onClick}
     on:auxclick={onClick}
+    on:mouseover={onMouseOver}
   ></span>
 </span>
 
@@ -92,5 +105,24 @@
   }
   .reminder-markdown :global(.markdown-embed .markdown-embed-title:empty) {
     display: none;
+  }
+  /* A preview opened from the reminder modal or a toast would be drawn under
+     it, since popovers sit on a lower layer than modals and the toast
+     container sits on the notice layer, the highest of the three. Popovers
+     are children of the document body, hence global. */
+  :global(.hover-popover.reminder-hover-popover),
+  /* A link inside an embed is previewed by the embed itself (see
+     `markdownLinkHover()`), so its preview doesn't get the class above.
+     Raise every preview instead while the modal or a toast shows a title
+     with an embed. */
+  :global(
+      body:has(.modal-container .reminder-markdown .markdown-embed)
+        > .hover-popover
+    ),
+  :global(
+      body:has(.reminder-toast-card .reminder-markdown .markdown-embed)
+        > .hover-popover
+    ) {
+    z-index: calc(var(--layer-notice) + 1);
   }
 </style>
