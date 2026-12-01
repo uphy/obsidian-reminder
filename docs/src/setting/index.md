@@ -145,7 +145,7 @@ Automatically focus the Done button when a reminder popup opens, so pressing Ent
 
 Play a short chime when a reminder popup appears. See [Sound](/guide/notification.html#sound) for when it plays.
 
-Not played when a [system notification](#use-system-notification) is shown, because the OS already plays its own notification sound. On mobile, the chime is only heard while Obsidian is open.
+Not played when a [system notification](#use-system-notification) is shown, because the OS already plays its own notification sound. On mobile, the chime is only heard while Obsidian is open, and on iPhone and iPad most likely not while the device is in silent mode.
 
 - Type: `boolean`
 - Values:

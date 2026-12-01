@@ -75,6 +75,8 @@ Turn on [Play a sound](/setting/#play-a-sound) to hear a short chime when a remi
 - Opening a popup yourself from the [reminder list](/guide/list-reminders.html#overdue-reminders) plays no sound.
 - On mobile, plugins only run while Obsidian is open, so the chime is only heard while the app is in the foreground. To be notified while Obsidian is closed, see [ntfy scheduled notifications](#notifications-when-obsidian-isn-t-running-mobile).
 - The volume follows your device's output volume.
+- On iPhone and iPad, the chime is most likely silent while the Ring/Silent switch is set to silent, as with other web audio on iOS.
+- If the device doesn't allow the plugin to play audio at that moment, the popup is still shown, just without the chime.
 
 ## System notification
 
