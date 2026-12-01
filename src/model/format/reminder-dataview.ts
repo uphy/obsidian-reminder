@@ -9,7 +9,11 @@ import {
   replaceFieldValue,
 } from "./inline-field";
 import { ReminderFormatParameterKey } from "./reminder-base";
-import { TasksLikeReminderFormat, removeTags } from "./reminder-tasks-like";
+import {
+  TasksLikeReminderFormat,
+  removeGlobalFilter,
+  removeTags,
+} from "./reminder-tasks-like";
 import type { TasksLikeReminderModel } from "./reminder-tasks-like";
 
 // Value parsing is strict-only, tried in this order (see design doc
@@ -61,11 +65,13 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
     line: string,
     reminderFieldName: string,
     removeTags?: boolean,
+    globalFilter?: string,
   ): DataviewReminderModel {
     return new DataviewReminderModel(
       line,
       reminderFieldName.toLowerCase(),
       removeTags ?? false,
+      globalFilter ?? "",
     );
   }
 
@@ -73,6 +79,7 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
     private text: string,
     private reminderFieldName: string,
     private removeTags: boolean,
+    private globalFilter: string,
   ) {}
 
   private fields(): InlineField[] {
@@ -122,7 +129,7 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
     }
     result = result.trim();
     if (this.removeTags) {
-      result = removeTags(result);
+      result = removeTags(removeGlobalFilter(result, this.globalFilter));
     }
     return result;
   }
@@ -211,6 +218,7 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
       this.toMarkdown(),
       this.reminderFieldName,
       this.removeTags,
+      this.globalFilter,
     );
   }
 
@@ -239,6 +247,7 @@ export class DataviewReminderFormat extends TasksLikeReminderFormat<DataviewRemi
       todo.body,
       this.reminderFieldName(),
       this.removeTagsEnabled(),
+      this.globalFilter(),
     );
     if (!parsed.hasAnySourceField()) {
       return null;
@@ -258,6 +267,12 @@ export class DataviewReminderFormat extends TasksLikeReminderFormat<DataviewRemi
     );
   }
 
+  private globalFilter(): string {
+    return this.config.getParameter(
+      ReminderFormatParameterKey.tasksPluginGlobalFilter,
+    );
+  }
+
   protected override usesSeparateReminderDate(
     parsed: DataviewReminderModel,
   ): boolean {
@@ -269,6 +284,7 @@ export class DataviewReminderFormat extends TasksLikeReminderFormat<DataviewRemi
       title,
       this.reminderFieldName(),
       this.removeTagsEnabled(),
+      this.globalFilter(),
     );
     // Unlike the Reminder plugin's own format, the Dataview format never
     // inserts at a caret position within the title: fields are always

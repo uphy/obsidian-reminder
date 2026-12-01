@@ -397,6 +397,11 @@ export function parseLater(later: string): Later {
     }
     const n =
       tokens[1] === "a" || tokens[1] === "an" ? 1 : parseInt(tokens[1]!);
+    if (isNaN(n)) {
+      throw new Error(
+        t("Unsupported format.  Should be 'In N (minutes|hours)'"),
+      );
+    }
     switch (tokens[2]) {
       case "minute":
       case "minutes": {
@@ -466,17 +471,41 @@ export function parseLater(later: string): Later {
 }
 
 /**
- * The built-in "quick pick" snooze options. Built per call rather than kept as
- * a constant, so the labels follow a language change.
+ * The quick picks the date chooser lists for what was typed into its filter.
+ *
+ * They are the options whose label contains the text, each label once. When
+ * the text itself reads as an option ("in 20 minutes", "next friday") and
+ * none of those has its label, it leads the list, so a time that isn't among
+ * the options can be picked by typing it (#175). The picked option is turned
+ * into an absolute time like any other: the line never holds the text.
  */
-export function defaultLaters(): Array<Later> {
-  return [
-    new Later(t("In 30 minutes"), inMinutes(30)),
-    new Later(t("In 1 hours"), inHours(1)),
-    new Later(t("In 3 hours"), inHours(3)),
-    new Later(t("Tomorrow"), tomorrow()),
-    new Later(t("Next week"), nextWeek()),
-  ];
+export function quickPicks(laters: Array<Later>, query: string): Array<Later> {
+  const text = query.trim().replace(/\s+/g, " ");
+  const needle = text.toLowerCase();
+  const labels = new Set<string>();
+  const matching = laters.filter((later) => {
+    if (labels.has(later.label)) {
+      return false;
+    }
+    labels.add(later.label);
+    return later.label.toLowerCase().includes(needle);
+  });
+  const typed = parseTypedLater(text);
+  if (typed == null || matching.some((l) => l.label === typed.label)) {
+    return matching;
+  }
+  return [typed, ...matching];
+}
+
+function parseTypedLater(text: string): Later | null {
+  if (text === "") {
+    return null;
+  }
+  try {
+    return parseLater(text);
+  } catch {
+    return null;
+  }
 }
 
 class DateTimeFormatter {

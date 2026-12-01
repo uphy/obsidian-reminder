@@ -62,7 +62,7 @@ neither guide mentioned the new setting.
 If the PR touches `src/plugin/`, `src/ui/`, or parsing visible in the vault,
 verify in the test vault with the `obsidian-e2e` skill against the
 worktree's build (`mise exec -- npm run build` in the worktree, then the
-"Swapping the plugin under test without restarting" procedure there).
+"Swapping the plugin under test" procedure there, which restarts Obsidian).
 
 Pick scenarios from the review itself:
 
@@ -76,7 +76,8 @@ scenario as expected/actual. Anything you couldn't drive (system
 notifications, a toast that disappears when its file changes) — say how you
 checked it instead, or hand it to `manual-verify`.
 
-Restore the vault's plugin symlink to the main checkout when done.
+Restore the vault's plugin symlink to the main checkout when done, and
+restart Obsidian with `obsidian-launch.sh --restart` after swapping it back.
 
 ## 5. Push to the contributor's branch — confirm first
 

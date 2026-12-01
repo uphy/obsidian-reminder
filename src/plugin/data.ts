@@ -55,6 +55,9 @@ export class PluginData {
   // a seed that CHANGED between sessions can be told apart from one that was
   // merely re-read. See `updateSeededTaskStatuses`.
   private seededTaskStatusesText = "";
+  // The Tasks plugin's global filter last seeded, persisted for the same
+  // reason. See `updateSeededTasksGlobalFilter`.
+  private seededTasksGlobalFilter = "";
   // The part of the TaskNotes plugin's settings this plugin reads, as it was
   // the last time TaskNotes was running (the shape `exportTaskNotesSettings`
   // writes). Persisted so that a session or a device without TaskNotes reads
@@ -113,6 +116,34 @@ export class PluginData {
     this.changed = true;
   }
 
+  /**
+   * Records the Tasks plugin's global filter seeded this session, and forces
+   * a rescan when it differs from the previous session's while "Remove tags
+   * from reminder title" is on. Stored reminders keep the title they were
+   * parsed with, so without this a title would go on showing the old filter
+   * (or missing the new one) until a manual Scan. While the setting is off
+   * the filter is never removed, so no title depends on it.
+   */
+  updateSeededTasksGlobalFilter(filter: string) {
+    if (this.seededTasksGlobalFilter === filter) {
+      return;
+    }
+    this.seededTasksGlobalFilter = filter;
+    if (this.settings.removeTagsForTasksPlugin.value) {
+      this.scanned.value = false;
+    }
+    this.changed = true;
+  }
+
+  /**
+   * The Tasks plugin's global filter seeded last (from data.json, or this
+   * session once seeded). Stored titles were parsed with it, so the parser
+   * falls back to it when the Tasks plugin's settings can't be read.
+   */
+  get lastSeededTasksGlobalFilter(): string {
+    return this.seededTasksGlobalFilter;
+  }
+
   /** The TaskNotes settings last seen, or null when there were none. */
   get knownTaskNotesSettings(): Record<string, unknown> | null {
     return this.knownTaskNotes;
@@ -154,6 +185,7 @@ export class PluginData {
       | {
           scanned: boolean;
           seededTaskStatuses?: string;
+          seededTasksGlobalFilter?: string;
           taskNotesSettings?: unknown;
           debug?: boolean;
           dndUntil?: number | null;
@@ -168,6 +200,7 @@ export class PluginData {
     }
     this.scanned.value = data.scanned;
     this.seededTaskStatusesText = data.seededTaskStatuses ?? "";
+    this.seededTasksGlobalFilter = data.seededTasksGlobalFilter ?? "";
     const known = data.taskNotesSettings;
     this.knownTaskNotes =
       typeof known === "object" && known !== null && !Array.isArray(known)
@@ -283,6 +316,7 @@ export class PluginData {
       await this.store.saveData({
         scanned: this.scanned.value,
         seededTaskStatuses: this.seededTaskStatusesText,
+        seededTasksGlobalFilter: this.seededTasksGlobalFilter,
         ...(this.knownTaskNotes != null
           ? { taskNotesSettings: this.knownTaskNotes }
           : {}),

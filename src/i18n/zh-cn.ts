@@ -98,8 +98,8 @@ export const zhCN: Record<string, string> = {
   "When the reminder date (⏰) is missing, use the due date (📅), then the scheduled date (⏳), then the start date (🛫), in that order.":
     "当提醒日期（⏰）缺失时，依次使用截止日期（📅）、计划日期（⏳）和开始日期（🛫）。",
   "Remove tags from reminder title": "从提醒标题中移除标签",
-  "If checked, tags(#xxx) are removed from the reminder list view and notification.":
-    "勾选后，标签（#xxx）会从提醒列表和通知中移除。",
+  "If checked, tags(#xxx) and the Tasks plugin's global filter are removed from the reminder list view and notification.":
+    "勾选后，标签（#xxx）和 Tasks 插件的全局过滤器会从提醒列表和通知中移除。",
   "One status per line: [symbol] -> [next symbol] TYPE, where TYPE is TODO, IN_PROGRESS, DONE, CANCELLED, ON_HOLD or NON_TASK. Decides which lines count as done (DONE/CANCELLED/NON_TASK never remind) and which symbol the Done button writes (the next symbol, when it lands on a done status). Applies to every reminder format and to the 'Toggle checklist status' command. Lines here extend the defaults (the Tasks plugin's status settings when that plugin is enabled, the built-in [ ]/[x]/[-] set otherwise) and win over them on a duplicate symbol. Leave empty to follow the defaults alone.":
     "每行一个状态：[符号] -> [下一个符号] 类型，其中类型可以是 TODO、IN_PROGRESS、DONE、CANCELLED、ON_HOLD 或 NON_TASK。它决定哪些行算作已完成（DONE/CANCELLED/NON_TASK 不再提醒），以及“完成”按钮会写入哪个符号（下一个符号，当它指向已完成状态时）。对所有提醒格式和“切换清单状态”命令都生效。这里的内容会在默认值之上追加（启用 Tasks 插件时使用它的状态设置，否则使用内置的 [ ]/[x]/[-]），符号重复时优先于默认值。留空则完全沿用默认值。",
   "Unknown status types (treated as TODO): {types}":
@@ -240,7 +240,7 @@ export const zhCN: Record<string, string> = {
   "Show quick date picks": "显示快捷日期选项",
   "Show calendar": "显示日历",
   "Time:": "时间：",
-  "Filter...": "筛选…",
+  'Filter or "in 20 minutes"': "筛选或 in 20 minutes",
 
   // --- Snooze options -----------------------------------------------------
   "In {count} {unit}": "{count} {unit}后",
@@ -256,9 +256,6 @@ export const zhCN: Record<string, string> = {
   months: "个月",
   year: "年",
   years: "年",
-  "In 30 minutes": "30 分钟后",
-  "In 1 hours": "1 小时后",
-  "In 3 hours": "3 小时后",
   "Next week": "下周",
   "Next month": "下个月",
   "Next year": "明年",

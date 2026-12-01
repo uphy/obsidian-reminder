@@ -42,6 +42,16 @@ ln -sfn <checkout-path> <vault>/.obsidian/plugins/<plugin-dir>
 A git worktree works fine as the target: the hot-reload plugin watches any plugin
 directory containing `.git`, and a worktree's `.git` file satisfies that.
 
+If Obsidian is running when you swap the symlink, restart it afterwards instead of
+re-enabling the plugin or letting hot-reload pick up the new `main.js`. Obsidian loads
+the plugin from the same URL whatever checkout the symlink points at, and loading a
+different `main.js` under that URL into the same renderer occasionally crashes it
+(see "Swapping the plugin under test" in `obsidian-e2e`). Ask the user to quit and
+relaunch, or run `.claude/skills/obsidian-e2e/scripts/obsidian-launch.sh --restart`.
+Never start Obsidian from an agent shell with a bare `open -a Obsidian`: it inherits
+the agent session's environment, and Orca kills it when that session closes. The
+launch script strips those variables.
+
 ### 3. Prepare plugin settings (the data.json gotcha)
 
 Because of the symlink, the plugin's `data.json` lives at the checkout root (it is
@@ -117,6 +127,7 @@ NG ask what was observed.
 - Offer to record the verification results as a PR comment (English, factual, one
   line per verified fix).
 - Offer cleanup: restore the vault symlink to the main repository checkout (rebuild
-  main first so the vault serves the merged code), remove the worktree/branch.
+  main first so the vault serves the merged code) and restart Obsidian as in step 2,
+  remove the worktree/branch.
   Test notes and companion plugins can stay in the vault for next time — mention it
   and let the user decide.

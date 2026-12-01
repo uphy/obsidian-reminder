@@ -75,6 +75,18 @@ export function setSeededTaskStatuses(statuses: Array<TaskStatus>): void {
   seededTaskStatusesText = formatStatusSetting(statuses);
 }
 
+/**
+ * The Tasks plugin's "Global filter" setting, seeded from that plugin at
+ * load time (see `main.ts`), so "Remove tags from reminder title" can also
+ * remove a filter that isn't a tag (e.g. `TODO`). Empty when the Tasks
+ * plugin is absent or has no global filter.
+ */
+let seededTasksGlobalFilter = "";
+
+export function setSeededTasksGlobalFilter(filter: string): void {
+  seededTasksGlobalFilter = filter;
+}
+
 export class Settings {
   settings: SettingTabModel = new SettingTabModel();
 
@@ -763,7 +775,7 @@ export class Settings {
       .key("removeTagsForTasksPlugin")
       .name("Remove tags from reminder title")
       .desc(
-        "If checked, tags(#xxx) are removed from the reminder list view and notification.",
+        "If checked, tags(#xxx) and the Tasks plugin's global filter are removed from the reminder list view and notification.",
       )
       .tag(TAG_RESCAN)
       .toggle(false)
@@ -1168,6 +1180,10 @@ export class Settings {
     config.setParameter(
       ReminderFormatParameterKey.removeTagsForTasksPlugin,
       this.removeTagsForTasksPlugin,
+    );
+    config.setParameterFunc(
+      ReminderFormatParameterKey.tasksPluginGlobalFilter,
+      () => seededTasksGlobalFilter,
     );
     config.setParameter(
       ReminderFormatParameterKey.useReminderTimeFallbackForTasksPlugin,

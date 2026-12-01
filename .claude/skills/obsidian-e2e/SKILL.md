@@ -186,6 +186,13 @@ Starting the app is not vault-specific — it affects every open vault's window
 vault's window is lost). It only actually restarts when required; running it
 opportunistically before other scripts is safe and usually a no-op.
 
+**Obsidian it starts outlives the agent session that ran it.** `open` passes the
+caller's environment to the app, and Orca SIGKILLs every process tagged with a
+closing session's `ORCA_PROVIDER_TREE` — Obsidian included, minutes after a
+worker finished. The script strips that variable and the rest of the session's
+`ORCA_*` / `CLAUDE*` variables before calling `open`. Never start Obsidian with
+a bare `open -a Obsidian` from an agent shell; go through this script.
+
 **It also makes sure the test vault has a window.** Obsidian only reopens the
 vaults that were open when it was last quit, and the test vault frequently isn't
 one of them — which used to leave every other script failing with "found no page
@@ -500,8 +507,8 @@ the UI.
 2. **Point the vault's plugin symlink** at that checkout (same gotcha as
    `manual-verify`: this is disruptive to whoever else might be using the
    symlink, and Obsidian must not be actively writing `data.json` while you swap
-   it). If Obsidian is already running with CDP, swap it without a restart —
-   see "Swapping the plugin under test without restarting" below.
+   it). If Obsidian is already running, restart it after the swap — see
+   "Swapping the plugin under test" below.
 3. **Ensure Obsidian is up with CDP and the test vault is open**:
    `obsidian-launch.sh`.
 4. **Wait for readiness and check the fixtures parsed**:
@@ -512,26 +519,33 @@ the UI.
    comparison).
 7. **Clean up** (see below).
 
-## Swapping the plugin under test without restarting
+## Swapping the plugin under test
 
-Restarting Obsidian to switch checkouts reopens every vault's window, and
-other vaults (personal, work) are often open at the same time. Instead,
-disable the plugin, swap the symlink, and enable it again — all from the test
-vault's window:
+Switch checkouts by restarting Obsidian, not by disabling and re-enabling the
+plugin in the running app:
 
 ```
 node .../obsidian-eval.mjs 'await app.plugins.disablePlugin("obsidian-reminder-plugin"); return "disabled";'
 ln -sfn <checkout under test> "$OBSIDIAN_TEST_VAULT_PATH/.obsidian/plugins/obsidian-reminder-plugin"
-node .../obsidian-eval.mjs '
-  await app.plugins.enablePlugin("obsidian-reminder-plugin");
-  return !!app.plugins.plugins["obsidian-reminder-plugin"];'
+.../obsidian-launch.sh --restart
+.../obsidian-wait.sh --min-reminders <N>
 ```
 
-- Disabling runs `onunload` and saves to the *old* checkout's `data.json`;
-  enabling loads the new checkout's `main.js` and `data.json`. Nothing else in
-  any window is touched.
+- Obsidian loads the plugin from the same `app://` URL whatever checkout the
+  symlink points at, so re-enabling after a swap loads a different `main.js`
+  under the same URL into the same renderer. A few times in fifty, the
+  renderer then crashed inside V8 while merging that script's code cache with
+  the copy it still held, and the window stopped answering CDP. A fresh
+  renderer holds no old copy, so restarting avoids it. Disable/enable in the
+  same checkout (no swap) is fine.
+- The restart reopens every vault's window, other vaults (personal, work)
+  included. That is the price of not crashing; say so if another vault is open.
+- Disabling first (plain `disablePlugin`, which leaves the plugin in the
+  enabled list) runs `onunload` and saves to the *old* checkout's `data.json`
+  before the swap; after the restart the plugin loads the new checkout's
+  `main.js` and `data.json`.
 - Before swapping, `readlink` the symlink and note where it pointed; swap
-  back the same way at the end.
+  back the same way at the end, again followed by `--restart`.
 - A checkout that has never been loaded has no `data.json`: every setting is
   at its default. Set what the fixtures need (see "Fixtures depend on
   settings") and assert it took effect.
@@ -619,7 +633,8 @@ sel.dispatchEvent(new Event("change", { bubbles: true }));
 
 - Restore the vault's plugin symlink to wherever it should point when you're done
   (main checkout, typically — rebuild it first so the vault serves the merged
-  code).
+  code), then run `obsidian-launch.sh --restart` rather than re-enabling the
+  plugin (see "Swapping the plugin under test").
 - If you ran `obsidian-launch.sh --restart` or it had to relaunch Obsidian, that's
   already back to normal (it launches with the same `--remote-debugging-port` — if
   you want CDP off again for normal use, quit and relaunch Obsidian without the

@@ -24,6 +24,7 @@ Step of time for reminder time.
 ### Remind me later
 
 You can change the options shown in the `Snooze` dropdown of the [notification](/guide/notification.html) popup, and as buttons on the system notification.
+The same options are listed as quick picks in the [calendar popup](/guide/set-reminders.html#quick-picks).
 
 - Type: `string`
 - Format: Line-separated following options
@@ -277,7 +278,8 @@ date (⏳), then the start date (🛫), in that order.
 ### Remove tags from reminder title
 
 If checked, the tags (#xxx) will be removed from the reminder title.
-This setting affects only tasks plugin format.
+The Tasks plugin's global filter is removed too, even when it isn't a tag (e.g. `TODO`): it is read from the Tasks plugin's settings when this plugin loads (so a changed global filter applies after restarting Obsidian), and removed wherever it stands as a whole word.
+This setting affects only the Tasks plugin format and the Dataview format.
 
 - Type: `boolean`
 - Values:
@@ -470,7 +472,7 @@ Language of the plugin's own interface: setting names and descriptions, notices,
 
 The switch takes effect immediately: the settings tab, the reminder list, the status bar items, the reminders shown inline in notes and the command names are re-rendered in the new language. A reminder popup or date picker that is already open keeps the language it was opened with, until it is closed.
 
-On `Automatic`, an Obsidian displayed in Japanese (`ja`) shows the plugin in Japanese, and one displayed in any Chinese variant (`zh`, `zh-TW`) shows it in Simplified Chinese. Obsidian languages without a translation of their own (e.g. `fr`) fall back to English. Adding a language means adding a dictionary next to `src/i18n/zh-cn.ts` and registering it in `src/i18n/index.ts`.
+On `Automatic`, an Obsidian displayed in Japanese (`ja`) shows the plugin in Japanese, and one displayed in any Chinese variant (`zh`, `zh-TW`) shows it in Simplified Chinese. Obsidian languages without a translation of their own (e.g. `fr`, `uk`) fall back to English, except for month and weekday names: the calendar header, like the display formats below, then uses Obsidian's own names for them. Adding a language means adding a dictionary next to `src/i18n/zh-cn.ts` and registering it in `src/i18n/index.ts`.
 
 You can customize how dates and times are displayed in the Reminder List and related UI. This affects:
 

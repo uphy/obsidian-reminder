@@ -110,8 +110,8 @@ export const ja: Record<string, string> = {
   "When the reminder date (⏰) is missing, use the due date (📅), then the scheduled date (⏳), then the start date (🛫), in that order.":
     "リマインド日（⏰）が無いときは、期日（📅）、予定日（⏳）、開始日（🛫）の順に代わりに使います。",
   "Remove tags from reminder title": "リマインダーのタイトルからタグを除く",
-  "If checked, tags(#xxx) are removed from the reminder list view and notification.":
-    "有効にすると、リマインダー一覧と通知でタグ（#xxx）を表示しません。",
+  "If checked, tags(#xxx) and the Tasks plugin's global filter are removed from the reminder list view and notification.":
+    "有効にすると、リマインダー一覧と通知でタグ（#xxx）と Tasks プラグインのグローバルフィルターを表示しません。",
   "One status per line: [symbol] -> [next symbol] TYPE, where TYPE is TODO, IN_PROGRESS, DONE, CANCELLED, ON_HOLD or NON_TASK. Decides which lines count as done (DONE/CANCELLED/NON_TASK never remind) and which symbol the Done button writes (the next symbol, when it lands on a done status). Applies to every reminder format and to the 'Toggle checklist status' command. Lines here extend the defaults (the Tasks plugin's status settings when that plugin is enabled, the built-in [ ]/[x]/[-] set otherwise) and win over them on a duplicate symbol. Leave empty to follow the defaults alone.":
     "1行に1つのステータスを「[記号] -> [次の記号] 種類」の形で書きます。種類は TODO、IN_PROGRESS、DONE、CANCELLED、ON_HOLD、NON_TASK のいずれかです。この設定で、どの行を完了とみなすか（DONE/CANCELLED/NON_TASK は通知しません）と、「完了」ボタンが書き込む記号（次の記号が完了のステータスに当たるときはその記号）が決まります。すべてのリマインダーの書式と「チェックリストの状態を切り替え」コマンドに適用されます。ここに書いた行は既定値（Tasks プラグインが有効ならその設定のステータス、無効なら組み込みの [ ]/[x]/[-]）に追加され、記号が重なるときはこちらが優先されます。空にすると既定値だけを使います。",
   "Unknown status types (treated as TODO): {types}":
@@ -257,7 +257,7 @@ export const ja: Record<string, string> = {
   "Show quick date picks": "よく使う日付を表示",
   "Show calendar": "カレンダーを表示",
   "Time:": "時刻:",
-  "Filter...": "絞り込み…",
+  'Filter or "in 20 minutes"': "絞り込み・in 20 minutes",
 
   // --- Snooze options -----------------------------------------------------
   "In {count} {unit}": "{count}{unit}後",
@@ -273,9 +273,6 @@ export const ja: Record<string, string> = {
   months: "か月",
   year: "年",
   years: "年",
-  "In 30 minutes": "30分後",
-  "In 1 hours": "1時間後",
-  "In 3 hours": "3時間後",
   "Next week": "来週",
   "Next month": "来月",
   "Next year": "来年",

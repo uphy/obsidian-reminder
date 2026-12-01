@@ -43,6 +43,7 @@ export function buildCodeMirrorPlugin(
         for (const toB of triggerPositions) {
           const timeStep = settings.reminderTimeStep.value;
           const weekStart = Number(settings.weekStart.value);
+          const laters = settings.laters.value;
           let result: Promise<DateTime>;
           if (Platform.isDesktopApp) {
             // Defer opening the popup out of the CM6 update cycle:
@@ -71,6 +72,7 @@ export function buildCodeMirrorPlugin(
                 const popup = new CM6DateTimeChooserPopup(
                   update.view,
                   reminders,
+                  laters,
                   timeStep,
                   weekStart,
                 );
@@ -89,6 +91,7 @@ export function buildCodeMirrorPlugin(
             result = showDateTimeChooserModal(
               app,
               reminders,
+              laters,
               timeStep,
               weekStart,
             );

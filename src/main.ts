@@ -29,7 +29,10 @@ import { Reminders } from "model/reminder";
 import { DATE_TIME_FORMATTER, DateTime } from "model/time";
 import type { Settings } from "plugin/settings";
 import { TaskNotesApi } from "plugin/tasknotes-api";
-import { setSeededTaskStatuses } from "plugin/settings";
+import {
+  setSeededTaskStatuses,
+  setSeededTasksGlobalFilter,
+} from "plugin/settings";
 import { formatStatusSetting } from "model/format/status";
 import type { TaskStatus } from "model/format/status";
 import { App, Notice, Plugin, TFile, parseYaml, requestUrl } from "obsidian";
@@ -197,7 +200,7 @@ export default class ReminderPlugin extends Plugin {
       // its change listener never fires; resolving "automatic" here is what
       // makes the plugin follow Obsidian's UI language from the first run on.
       this.settings.applyLanguage();
-      await this.seedTaskStatuses();
+      await this.seedFromTasksPlugin();
       this.ui.onLayoutReady();
       this.fileSystem.onload(this);
       this._notificationWorker.startPeriodicTask();
@@ -206,14 +209,16 @@ export default class ReminderPlugin extends Plugin {
   }
 
   /**
-   * Seeds the "Task statuses" fallback from the Tasks plugin's own status
-   * settings, so an empty setting follows the vault's real statuses. Reads
-   * via `loadData()` because the Tasks plugin does not expose its settings
-   * object on the plugin instance.
+   * Seeds what this plugin follows from the Tasks plugin's own settings: the
+   * "Task statuses" fallback, so an empty setting follows the vault's real
+   * statuses, and the global filter, which "Remove tags from reminder title"
+   * removes from titles. Reads via `loadData()` because the Tasks plugin
+   * does not expose its settings object on the plugin instance.
    */
-  private async seedTaskStatuses() {
+  private async seedFromTasksPlugin() {
     try {
       let statuses: Array<TaskStatus> = [];
+      let globalFilter = "";
       const tasks = this.app.plugins.plugins["obsidian-tasks-plugin"];
       if (tasks != null) {
         // `loadData()` returns whatever the Tasks plugin persisted; this cast
@@ -221,6 +226,7 @@ export default class ReminderPlugin extends Plugin {
         // as `PluginData.doLoad`).
         const data = (await tasks.loadData()) as
           | {
+              globalFilter?: unknown;
               statusSettings?: {
                 coreStatuses?: Array<TaskStatus>;
                 customStatuses?: Array<TaskStatus>;
@@ -234,8 +240,12 @@ export default class ReminderPlugin extends Plugin {
             ...(statusSettings.customStatuses ?? []),
           ];
         }
+        if (typeof data?.globalFilter === "string") {
+          globalFilter = data.globalFilter.trim();
+        }
       }
       setSeededTaskStatuses(statuses);
+      setSeededTasksGlobalFilter(globalFilter);
       // Reminders already stored in data.json were classified under the
       // PREVIOUS seed and are restored without re-parsing, so a seed that
       // changed since last session (the Tasks plugin's statuses edited, the
@@ -244,10 +254,15 @@ export default class ReminderPlugin extends Plugin {
       // and before the notification worker starts, so the cleared `scanned`
       // is acted on this session.
       this.data.updateSeededTaskStatuses(formatStatusSetting(statuses));
+      this.data.updateSeededTasksGlobalFilter(globalFilter);
     } catch (e) {
       // Read failure is not a seed of "no statuses": keep last session's
-      // seed rather than rescanning the vault on a transient error.
-      console.warn("Failed to read the Tasks plugin's statuses: %o", e);
+      // seed rather than rescanning the vault on a transient error. The
+      // restored titles were parsed with last session's global filter, so the
+      // parser gets it too; otherwise a re-parsed line would no longer match
+      // its stored reminder (Done would find nothing to tick).
+      console.warn("Failed to read the Tasks plugin's settings: %o", e);
+      setSeededTasksGlobalFilter(this.data.lastSeededTasksGlobalFilter);
     }
   }
 

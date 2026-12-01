@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { ReadOnlyReference } from "model/ref";
 import type { Reminders } from "model/reminder";
-import type { DateTime } from "model/time";
+import type { DateTime, Later } from "model/time";
 import { App, Platform } from "obsidian";
 import type { EditorPosition } from "obsidian";
 import type { ReminderFormatType } from "model/format";
@@ -44,6 +44,7 @@ export class AutoComplete {
     private primaryFormat: ReadOnlyReference<ReminderFormatType>,
     private convertNonTaskLines: ReadOnlyReference<boolean>,
     private weekStart: ReadOnlyReference<string>,
+    private laters: ReadOnlyReference<Array<Later>>,
   ) {}
 
   isTrigger(cmEditor: CodeMirror.Editor, changeObj: CodeMirror.EditorChange) {
@@ -78,6 +79,7 @@ export class AutoComplete {
         result = showDateTimeChooserModal(
           app,
           reminders,
+          this.laters.value,
           this.timeStep.value,
           Number(this.weekStart.value),
         );
@@ -86,6 +88,7 @@ export class AutoComplete {
         const popup = new CM6DateTimeChooserPopup(
           view,
           reminders,
+          this.laters.value,
           this.timeStep.value,
           Number(this.weekStart.value),
         );
@@ -95,6 +98,7 @@ export class AutoComplete {
       result = showDateTimeChooserModal(
         app,
         reminders,
+        this.laters.value,
         this.timeStep.value,
         Number(this.weekStart.value),
       );

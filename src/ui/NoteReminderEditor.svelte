@@ -4,7 +4,7 @@
   import { pickInitialProperty } from "model/note/property-format";
   import type { PropertyReminderState } from "model/note/property-format";
   import type { Reminders } from "model/reminder";
-  import type { DateTime } from "model/time";
+  import type { DateTime, Later } from "model/time";
   import DateTimeChooser from "./DateTimeChooser.svelte";
 
   export let noteName: string;
@@ -13,6 +13,7 @@
   // What the note holds for each of them, read when the dialog opened.
   export let states: Record<string, PropertyReminderState>;
   export let reminders: Reminders;
+  export let laters: Array<Later>;
   export let timeStep = 15;
   export let weekStart = 0;
   export let onSave: (
@@ -115,6 +116,7 @@
       <div class="note-reminder-chooser">
         <DateTimeChooser
           {reminders}
+          {laters}
           {timeStep}
           {weekStart}
           initialTime={existing}

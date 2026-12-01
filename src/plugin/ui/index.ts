@@ -30,6 +30,7 @@ import { applyLineAction } from "plugin/line-reminders";
 import type { LineReminderAction } from "plugin/line-reminders";
 import { rebuildMarkdownViews } from "plugin/obsidian-hack/leaf";
 import { monkeyPatchConsole } from "plugin/obsidian-hack/obsidian-debug-mobile";
+import { HOVER_LINK_SOURCE } from "ui/markdown-link";
 import { VIEW_TYPE_REMINDER_LIST } from "./constants";
 import { DndStatusBar } from "./dnd-status-bar";
 import { findLeafShowingFile } from "./find-leaf-showing-file";
@@ -93,6 +94,7 @@ export class ReminderPluginUI {
       plugin.settings.primaryFormat,
       plugin.settings.convertNonTaskLines,
       plugin.settings.weekStart,
+      plugin.settings.laters,
     );
     this.editDetector = new EditDetector(plugin.settings.editDetectionSec);
     this.reminderNotifier = new ReminderNotifier(
@@ -141,6 +143,14 @@ export class ReminderPluginUI {
         });
       }),
     );
+
+    // Links in reminder titles (the list, the modal and the toast) show a
+    // page preview on hover; see `ui/Markdown.svelte`. `defaultMod: false`
+    // as in a note's reading view, which these titles are rendered like.
+    this.plugin.registerHoverLinkSource(HOVER_LINK_SOURCE, {
+      display: this.plugin.manifest.name,
+      defaultMod: false,
+    });
 
     // Reminder List
     this.plugin.registerView(VIEW_TYPE_REMINDER_LIST, (leaf: WorkspaceLeaf) => {
