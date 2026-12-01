@@ -57,31 +57,77 @@ describe("NotificationSound", (): void => {
 
 describe("WebAudioChime", (): void => {
   const original = (window as { AudioContext?: unknown }).AudioContext;
-  let created = 0;
+
+  type FakeContext = {
+    state: string;
+    currentTime: number;
+    // Start times of the oscillators scheduled on this context.
+    started: Array<number>;
+    // Settles the pending resume() calls; the context runs when `running`.
+    settleResume: (running: boolean) => void;
+    rejectResume: () => void;
+  };
+  let contexts: Array<FakeContext>;
+  // How resume() behaves: settle at once, or stay pending until settled.
+  let resumeMode: "immediate" | "pending";
+  let throwOnCreateOscillator: boolean;
 
   beforeEach((): void => {
-    created = 0;
-    const node = () => ({
-      connect: () => {},
-      start: () => {},
-      stop: () => {},
-      type: "",
-      frequency: { value: 0 },
-      gain: {
-        setValueAtTime: () => {},
-        exponentialRampToValueAtTime: () => {},
-      },
-    });
+    contexts = [];
+    resumeMode = "immediate";
+    throwOnCreateOscillator = false;
     (window as { AudioContext?: unknown }).AudioContext = class {
+      state = "suspended";
       currentTime = 0;
+      started: Array<number> = [];
       destination = {};
+      private pending: Array<{
+        resolve: () => void;
+        reject: (e: Error) => void;
+      }> = [];
       constructor() {
-        created++;
+        contexts.push(this);
       }
-      resume = () => Promise.resolve();
+      resume = () => {
+        if (resumeMode === "immediate") {
+          this.state = "running";
+          return Promise.resolve();
+        }
+        return new Promise<void>((resolve, reject) => {
+          this.pending.push({ resolve, reject });
+        });
+      };
+      settleResume = (running: boolean) => {
+        if (running) {
+          this.state = "running";
+        }
+        this.pending.splice(0).forEach((p) => p.resolve());
+      };
+      rejectResume = () => {
+        this.pending.splice(0).forEach((p) => p.reject(new Error("denied")));
+      };
       close = () => Promise.resolve();
-      createOscillator = node;
-      createGain = node;
+      createOscillator = () => {
+        if (throwOnCreateOscillator) {
+          throw new Error("broken audio");
+        }
+        return {
+          type: "",
+          frequency: { value: 0 },
+          connect: () => {},
+          start: (at: number) => {
+            this.started.push(at);
+          },
+          stop: () => {},
+        };
+      };
+      createGain = () => ({
+        connect: () => {},
+        gain: {
+          setValueAtTime: () => {},
+          exponentialRampToValueAtTime: () => {},
+        },
+      });
     };
   });
 
@@ -89,18 +135,138 @@ describe("WebAudioChime", (): void => {
     (window as { AudioContext?: unknown }).AudioContext = original;
   });
 
-  test("reuses one context across plays", (): void => {
-    const chime = new WebAudioChime();
+  // Lets the then() callbacks of settled promises run.
+  const flush = (): Promise<void> =>
+    new Promise((resolve) => window.setTimeout(resolve, 0));
+
+  function chimeAt(clock: { now: number }) {
+    return new WebAudioChime(() => clock.now);
+  }
+
+  test("plays two tones once the context is running", async (): Promise<void> => {
+    const chime = chimeAt({ now: 0 });
+    chime.play();
+    await flush();
+    expect(contexts[0]!.started).toEqual([0, 0.12]);
+  });
+
+  test("schedules from the context's time when resume() settles", async (): Promise<void> => {
+    resumeMode = "pending";
+    const chime = chimeAt({ now: 0 });
+    chime.play();
+    const context = contexts[0]!;
+    expect(context.started).toEqual([]);
+    context.currentTime = 5;
+    context.settleResume(true);
+    await flush();
+    expect(context.started).toEqual([5, 5.12]);
+  });
+
+  test("queues nothing while a resume() is blocked, so nothing sounds together later", async (): Promise<void> => {
+    resumeMode = "pending";
+    const clock = { now: 0 };
+    const chime = chimeAt(clock);
+    chime.play();
+    clock.now += 2000;
     chime.play();
     chime.play();
-    expect(created).toBe(1);
+    const context = contexts[0]!;
+    context.settleResume(true);
+    await flush();
+    // The one resume() in flight settled too late for its popup.
+    expect(context.started).toEqual([]);
+  });
+
+  test("plays again after a late resume() has settled", async (): Promise<void> => {
+    resumeMode = "pending";
+    const clock = { now: 0 };
+    const chime = chimeAt(clock);
+    chime.play();
+    clock.now += 2000;
+    const context = contexts[0]!;
+    context.settleResume(true);
+    await flush();
+    resumeMode = "immediate";
+    chime.play();
+    await flush();
+    expect(context.started).toEqual([0, 0.12]);
+  });
+
+  test("stays silent when the context does not run", async (): Promise<void> => {
+    resumeMode = "pending";
+    const chime = chimeAt({ now: 0 });
+    chime.play();
+    const context = contexts[0]!;
+    context.settleResume(false);
+    await flush();
+    expect(context.started).toEqual([]);
+  });
+
+  test("stays silent and can play again when resume() rejects", async (): Promise<void> => {
+    resumeMode = "pending";
+    const chime = chimeAt({ now: 0 });
+    chime.play();
+    const context = contexts[0]!;
+    context.rejectResume();
+    await flush();
+    expect(context.started).toEqual([]);
+    resumeMode = "immediate";
+    chime.play();
+    await flush();
+    expect(context.started).toEqual([0, 0.12]);
+  });
+
+  test("does not throw when Web Audio fails", async (): Promise<void> => {
+    throwOnCreateOscillator = true;
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const chime = chimeAt({ now: 0 });
+      expect(() => chime.play()).not.toThrow();
+      await flush();
+      expect(error).toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  test("does not throw when the context cannot be created", (): void => {
+    (window as { AudioContext?: unknown }).AudioContext = class {
+      constructor() {
+        throw new Error("no audio");
+      }
+    };
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(() => chimeAt({ now: 0 }).play()).not.toThrow();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  test("reuses one context across plays", async (): Promise<void> => {
+    const chime = chimeAt({ now: 0 });
+    chime.play();
+    await flush();
+    chime.play();
+    expect(contexts.length).toBe(1);
   });
 
   test("creates no context after close", (): void => {
-    const chime = new WebAudioChime();
+    const chime = chimeAt({ now: 0 });
     chime.play();
     chime.close();
     chime.play();
-    expect(created).toBe(1);
+    expect(contexts.length).toBe(1);
+  });
+
+  test("plays nothing when closed while resuming", async (): Promise<void> => {
+    resumeMode = "pending";
+    const chime = chimeAt({ now: 0 });
+    chime.play();
+    const context = contexts[0]!;
+    chime.close();
+    context.settleResume(true);
+    await flush();
+    expect(context.started).toEqual([]);
   });
 });

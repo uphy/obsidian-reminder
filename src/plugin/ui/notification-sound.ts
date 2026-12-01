@@ -40,27 +40,68 @@ export class NotificationSound {
   }
 }
 
+/**
+ * A chime resolved this many milliseconds or more after it was asked for is
+ * dropped: the popup it belonged to was shown long ago.
+ */
+export const CHIME_STALE_AFTER_MS = 1000;
+
 /** A chime made of two short sine tones, synthesized with Web Audio. */
 export class WebAudioChime {
   private context: AudioContext | undefined;
   private closed = false;
+  // Set while a resume() is in flight, so plays made meanwhile don't each
+  // queue their own chime to sound together once it settles.
+  private resuming = false;
 
+  constructor(
+    // A monotonic clock in milliseconds, unaffected by wall clock changes.
+    private now: () => number = () => performance.now(),
+  ) {}
+
+  /**
+   * Plays the chime once, or not at all. Never throws: a failure here must
+   * not stop the notification worker from showing the next reminder.
+   */
   play() {
     // A popup can still appear after unload (an in-flight worker loop), so a
     // closed chime must not create a new context that nothing would close.
-    if (this.closed) {
+    if (this.closed || this.resuming) {
       return;
     }
-    const context = this.audioContext();
-    if (context === undefined) {
-      return;
+    try {
+      const context = this.audioContext();
+      if (context === undefined) {
+        return;
+      }
+      // A context created without a user gesture may start suspended, and
+      // its clock stays at 0 until it runs. Tones scheduled meanwhile would
+      // all sound at once whenever it starts, so schedule only after
+      // resume() settles with the context running. Resuming is a no-op when
+      // it is already running. In WebKit, a resume() blocked by the autoplay
+      // policy stays pending rather than rejecting.
+      const requestedAt = this.now();
+      this.resuming = true;
+      context.resume().then(
+        () => {
+          this.resuming = false;
+          if (
+            this.closed ||
+            context.state !== "running" ||
+            this.now() - requestedAt >= CHIME_STALE_AFTER_MS
+          ) {
+            return;
+          }
+          this.schedule(context);
+        },
+        () => {
+          this.resuming = false;
+        },
+      );
+    } catch (e) {
+      this.resuming = false;
+      console.error("Failed to play the reminder chime", e);
     }
-    // A context created without a user gesture may start suspended (mobile
-    // web views); resuming is a no-op when it is already running.
-    void context.resume().catch(() => {});
-    const start = context.currentTime;
-    this.tone(context, 880, start, 0.18);
-    this.tone(context, 1320, start + 0.12, 0.3);
   }
 
   /** Releases the audio context (for plugin unload). */
@@ -68,6 +109,16 @@ export class WebAudioChime {
     this.closed = true;
     void this.context?.close().catch(() => {});
     this.context = undefined;
+  }
+
+  private schedule(context: AudioContext) {
+    try {
+      const start = context.currentTime;
+      this.tone(context, 880, start, 0.18);
+      this.tone(context, 1320, start + 0.12, 0.3);
+    } catch (e) {
+      console.error("Failed to play the reminder chime", e);
+    }
   }
 
   private audioContext(): AudioContext | undefined {
