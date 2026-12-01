@@ -107,6 +107,7 @@ export class ReminderPluginUI {
       plugin.settings.keepSystemNotificationOnScreen,
       plugin.settings.focusDoneButtonOnPopup,
       plugin.settings.notificationPopupStyle,
+      plugin.settings.playNotificationSound,
     );
     this.dndStatusBar = new DndStatusBar(plugin);
     this.overdueStatusBar = new OverdueStatusBar(plugin);

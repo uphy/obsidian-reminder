@@ -70,6 +70,9 @@ export const ja: Record<string, string> = {
   "Focus Done button on popup": "ポップアップで「完了」ボタンにフォーカスする",
   "Automatically focus the Done button when a reminder popup opens, so pressing Enter completes the task. Off by default to prevent accidentally completing a reminder you haven't read.":
     "リマインダーのポップアップが開いたときに「完了」ボタンにフォーカスし、Enter キーでタスクを完了できるようにします。読んでいないリマインダーを誤って完了しないよう、既定では無効です。",
+  "Play a sound": "音を鳴らす",
+  "Play a short chime when a reminder popup appears. Not played when a system notification is shown, because the OS already plays its own sound.":
+    "リマインダーのポップアップが出たときに短いチャイムを鳴らします。システム通知を出すときは OS が通知音を鳴らすので、鳴らしません。",
   "Show overdue count in status bar":
     "ステータスバーに期限切れの件数を表示する",
   "Show the number of overdue reminders in the status bar. Click it to open the reminder list.":

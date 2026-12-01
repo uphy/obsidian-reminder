@@ -3,7 +3,11 @@ import type { Reminder } from "model/reminder";
 import { latersFor } from "model/time";
 import type { Later, Time } from "model/time";
 import type { App } from "obsidian";
-import { chooseNotificationSurfaces } from "./notification-surfaces";
+import { NotificationSound, WebAudioChime } from "./notification-sound";
+import {
+  chooseNotificationSurfaces,
+  shouldPlayNotificationSound,
+} from "./notification-surfaces";
 import type { NotificationTrigger } from "./notification-surfaces";
 import type { ReminderActions } from "./reminder-actions";
 import { NotificationModal } from "./reminder-modal";
@@ -18,6 +22,11 @@ import { SystemNotifier } from "./system-notification";
 export class ReminderNotifier {
   private toastManager: ReminderToastManager = new ReminderToastManager();
   private systemNotifier: SystemNotifier;
+  private chime: WebAudioChime = new WebAudioChime();
+  private sound: NotificationSound = new NotificationSound({
+    now: () => Date.now(),
+    play: () => this.chime.play(),
+  });
 
   constructor(
     private app: App,
@@ -29,6 +38,7 @@ export class ReminderNotifier {
     keepSystemNotificationOnScreen: ReadOnlyReference<boolean>,
     private focusDoneButtonOnPopup: ReadOnlyReference<boolean>,
     private notificationPopupStyle: ReadOnlyReference<string>,
+    private playNotificationSound: ReadOnlyReference<boolean>,
   ) {
     this.systemNotifier = new SystemNotifier(
       (reminder) => this.latersFor(reminder),
@@ -38,10 +48,11 @@ export class ReminderNotifier {
     );
   }
 
-  /** Unmounts every open toast and closes every tracked system notification (for plugin unload). */
+  /** Unmounts every open toast, closes every tracked system notification and releases the audio context (for plugin unload). */
   destroy() {
     this.toastManager.destroy();
     this.systemNotifier.destroy();
+    this.chime.close();
   }
 
   /**
@@ -77,6 +88,15 @@ export class ReminderNotifier {
     }
     if (surfaces.system !== "none") {
       this.systemNotifier.show(reminder, actions, surfaces.system === "alert");
+    }
+    if (
+      shouldPlayNotificationSound({
+        trigger,
+        surfaces,
+        playSound: this.playNotificationSound.value,
+      })
+    ) {
+      this.sound.ring();
     }
   }
 
