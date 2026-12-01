@@ -235,6 +235,21 @@ const i18nLanguageDetectionConfig = {
   },
 };
 
+/**
+ * The toast container is created once and kept for the plugin's lifetime, so it
+ * belongs in the main window. Creating it in `activeDocument`, as
+ * `obsidianmd/prefer-active-doc` asks, would put it in whichever popout window
+ * happened to be focused for the first toast, and every later toast would go
+ * there too -- or nowhere, once that window closes.
+ */
+/** @type {import("eslint").Linter.Config} */
+const toastContainerConfig = {
+  files: ['src/plugin/ui/reminder-toast.ts'],
+  rules: {
+    'obsidianmd/prefer-active-doc': 'off',
+  },
+};
+
 /** Type-aware rules: TS files only (projectService can't include .svelte files). */
 /** @type {import("eslint").Linter.Config} */
 const typeAwareConfig = {
@@ -257,7 +272,11 @@ export default [
     ignores: ['main.js', 'docs/**/*', '.claude/**/*'],
   },
   config,
-  js.configs.recommended,
+  // js.configs.recommended carries no `files`, so it would apply to every linted
+  // file. The obsidianmd config below adds manifest.json and package.json to the
+  // lint targets and parses them as JSON, where core JS rules such as
+  // no-irregular-whitespace crash. Scope it to code files.
+  { ...js.configs.recommended, files: ['**/*.{js,mjs,cjs,ts,svelte}'] },
   // Some entries of svelte's recommended config carry no `files`, so they apply
   // to every linted file. That is harmless on its own, but the obsidianmd config
   // below adds package.json to the lint targets, and svelte's rules crash on a
@@ -286,6 +305,7 @@ export default [
   ...deferredFindings,
   settingsDropdownConfig,
   i18nLanguageDetectionConfig,
+  toastContainerConfig,
   obsidianMockConfig,
   dependenciesConfig,
   eslintConfigPrettier,

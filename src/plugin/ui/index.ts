@@ -168,9 +168,17 @@ export class ReminderPluginUI {
       }),
     );
 
-    this.plugin.registerDomEvent(document, "keydown", () => {
-      this.editDetector.fileChanged();
-    });
+    // Listen on the main window's document, which the workspace container
+    // always lives in. `activeDocument` would be a popout window's document
+    // when the plugin loads while a popout is focused, and the listener would
+    // stop hearing the main window, and die with the popout.
+    this.plugin.registerDomEvent(
+      this.plugin.app.workspace.containerEl.doc,
+      "keydown",
+      () => {
+        this.editDetector.fileChanged();
+      },
+    );
     if (Platform.isDesktopApp) {
       this.plugin.registerEditorExtension(
         buildCodeMirrorPlugin(

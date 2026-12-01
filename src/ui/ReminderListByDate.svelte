@@ -51,9 +51,9 @@
           </span>
           <div class="reminder-title-container reminder-plugin-list-title-row">
             {#if reminder.isNote()}
-              <span class="reminder-note-icon" aria-label={t("Note reminder")}
-                ><IconText icon="file-text" /></span
-              >
+              <span class="reminder-note-icon" aria-label={t("Note reminder")}>
+                <IconText icon="file-text" />
+              </span>
             {/if}
             <span class="reminder-title reminder-plugin-list-title">
               <Markdown markdown={reminder.title} sourcePath={reminder.file} />
