@@ -170,22 +170,22 @@ instances (older toasts; see `shortcutsEnabled`) are excluded inside
       title="Alt+D / Ctrl+D"
       aria-keyshortcuts="Alt+D Control+D"
     >
-      <IconText icon="check-small" /><span
-        >{#if showDoneMnemonic}<span class="mnemonic">D</span>{doneLabel.slice(
+      <IconText icon="check-small" /><span>
+        {#if showDoneMnemonic}<span class="mnemonic">D</span>{doneLabel.slice(
             1,
-          )}{:else}{doneLabel}{/if}</span
-      >
+          )}{:else}{doneLabel}{/if}
+      </span>
     </button>
     <button
       on:click={onMute}
       title="Alt+M / Ctrl+M"
       aria-keyshortcuts="Alt+M Control+M"
     >
-      <IconText icon="minus-with-circle" /><span
-        >{#if showMuteMnemonic}<span class="mnemonic">M</span>{muteLabel.slice(
+      <IconText icon="minus-with-circle" /><span>
+        {#if showMuteMnemonic}<span class="mnemonic">M</span>{muteLabel.slice(
             1,
-          )}{:else}{muteLabel}{/if}</span
-      >
+          )}{:else}{muteLabel}{/if}
+      </span>
     </button>
     {#if laters.length > 0}
       <select
@@ -200,8 +200,9 @@ instances (older toasts; see `shortcutsEnabled`) are excluded inside
         <option selected disabled hidden>{t("Snooze")}</option>
         <!-- options -->
         {#each laters as later, i (i)}
-          <option value={i} selected={selectedIndex === i}>{later.label}</option
-          >
+          <option value={i} selected={selectedIndex === i}>
+            {later.label}
+          </option>
         {/each}
       </select>
     {/if}

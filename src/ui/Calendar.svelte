@@ -134,16 +134,16 @@
   on:keydown={handleKeyDown}
 >
   <div class="year-month">
-    <button tabindex="-1" class="month-nav" on:click={() => previousMonth()}
-      >&lt;</button
-    >
-    <span class="month"
-      >{calendarMonthShortName(calendar.current.monthStart.month())}</span
-    >
+    <button tabindex="-1" class="month-nav" on:click={() => previousMonth()}>
+      &lt;
+    </button>
+    <span class="month">
+      {calendarMonthShortName(calendar.current.monthStart.month())}
+    </span>
     <span class="year">{calendar.current.monthStart.format("YYYY")}</span>
-    <button tabindex="-1" class="month-nav" on:click={() => nextMonth()}
-      >&gt;</button
-    >
+    <button tabindex="-1" class="month-nav" on:click={() => nextMonth()}>
+      &gt;
+    </button>
   </div>
   <table bind:this={table}>
     <thead>

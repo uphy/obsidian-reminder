@@ -158,7 +158,7 @@ export class ReminderPluginUI {
       }),
     );
 
-    this.plugin.registerDomEvent(document, "keydown", () => {
+    this.plugin.registerDomEvent(activeDocument, "keydown", () => {
       this.editDetector.fileChanged();
     });
     if (Platform.isDesktopApp) {

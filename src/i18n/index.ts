@@ -204,12 +204,13 @@ function detectedObsidianLanguage(): string {
     }
     // Obsidian leaves `localStorage` unset for English, but its UI language may
     // still be set on the document by the desktop shell.
-    const documentLanguage = document.documentElement.getAttribute("lang");
+    const documentLanguage =
+      activeDocument.documentElement.getAttribute("lang");
     if (documentLanguage != null && documentLanguage.length > 0) {
       return documentLanguage;
     }
   } catch {
-    // `window`/`document` are unavailable (a non-DOM runtime): fall through to
+    // `window`/`activeDocument` are unavailable (a non-DOM runtime): fall through to
     // the navigator language below.
   }
   try {

@@ -93,8 +93,9 @@ async function activate(
   container: HTMLElement,
 ): Promise<void> {
   const editorEl = container.closest(".cm-editor");
-  const view =
-    editorEl instanceof HTMLElement ? EditorView.findFromDOM(editorEl) : null;
+  const view = editorEl?.instanceOf(HTMLElement)
+    ? EditorView.findFromDOM(editorEl)
+    : null;
   if (view === null) {
     return;
   }

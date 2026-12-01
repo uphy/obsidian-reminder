@@ -150,6 +150,15 @@ describe("language resolution", () => {
 });
 
 describe("automatic language detection", () => {
+  // Obsidian defines `activeDocument` as a global; jsdom does not. Outside
+  // popout windows it is the main document, which is what jsdom provides.
+  beforeAll(() => {
+    (globalThis as { activeDocument?: Document }).activeDocument = document;
+  });
+  afterAll(() => {
+    delete (globalThis as { activeDocument?: Document }).activeDocument;
+  });
+
   afterEach(() => {
     setLanguage("en");
     window.localStorage.clear();
