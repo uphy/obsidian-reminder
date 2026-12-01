@@ -68,8 +68,9 @@ describe("WebAudioChime", (): void => {
     rejectResume: () => void;
   };
   let contexts: Array<FakeContext>;
-  // How resume() behaves: settle at once, or stay pending until settled.
-  let resumeMode: "immediate" | "pending";
+  // How resume() behaves: settle at once, stay pending until settled, or
+  // throw synchronously (as an older web view might).
+  let resumeMode: "immediate" | "pending" | "throw";
   let throwOnCreateOscillator: boolean;
 
   beforeEach((): void => {
@@ -89,6 +90,9 @@ describe("WebAudioChime", (): void => {
         contexts.push(this);
       }
       resume = () => {
+        if (resumeMode === "throw") {
+          throw new Error("resume unsupported");
+        }
         if (resumeMode === "immediate") {
           this.state = "running";
           return Promise.resolve();
@@ -214,6 +218,22 @@ describe("WebAudioChime", (): void => {
     chime.play();
     await flush();
     expect(context.started).toEqual([0, 0.12]);
+  });
+
+  test("does not throw and can play again when resume() throws", async (): Promise<void> => {
+    resumeMode = "throw";
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const chime = chimeAt({ now: 0 });
+      expect(() => chime.play()).not.toThrow();
+      expect(error).toHaveBeenCalled();
+      resumeMode = "immediate";
+      chime.play();
+      await flush();
+      expect(contexts[0]!.started).toEqual([0, 0.12]);
+    } finally {
+      error.mockRestore();
+    }
   });
 
   test("does not throw when Web Audio fails", async (): Promise<void> => {
