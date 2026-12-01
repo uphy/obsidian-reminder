@@ -24,9 +24,13 @@ Three parts, in this order:
   `export OBSIDIAN_TEST_VAULT_NAME=<name> OBSIDIAN_TEST_VAULT_PATH=<path>`.
 - Obsidian must be running with the debugging port (see `obsidian-e2e`),
   with the test vault open and this worktree's build loaded:
-  `mise run main:build`, then reload the plugin
-  (`app.plugins.disablePlugin` / `enablePlugin` of
-  `obsidian-reminder-plugin`).
+  `mise run main:build`. If the vault's plugin symlink already points at
+  this worktree, reload the plugin (`app.plugins.disablePlugin` /
+  `enablePlugin` of `obsidian-reminder-plugin`). If you swap the symlink
+  to this worktree, restart Obsidian with `obsidian-launch.sh --restart`
+  instead — re-enabling after a swap can crash the renderer (see
+  "Swapping the plugin under test" in `obsidian-e2e`). The same goes for
+  swapping it back when you're done.
 - The TaskNotes plugin must be installed and enabled in the test vault for
   `cases/3x`. Without it those cases fail at the first check; say so in the
   report instead of skipping silently.
