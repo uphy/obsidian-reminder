@@ -4,12 +4,12 @@ import {
   DateTime,
   Later,
   Time,
-  defaultLaters,
   futureLaters,
   latersFor,
   nextWeekday,
   parseLater,
   parseLaters,
+  quickPicks,
   snoozeChoiceAhead,
   snoozeTime,
 } from "model/time";
@@ -94,25 +94,66 @@ describe("parseLater()", () => {
   });
 });
 
-describe("defaultLaters()", () => {
-  test("is rebuilt in the active language", () => {
-    expect(defaultLaters().map((later) => later.label)).toEqual([
+describe("parseLater() - counts", () => {
+  test("rejects a count that is not a number", () => {
+    expect(() => parseLater("in some minutes")).toThrow("Unsupported format");
+  });
+});
+
+describe("quickPicks()", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const laters = (): Array<Later> =>
+    parseLaters("In 30 minutes\nIn 1 hour\nTomorrow\nNext week");
+  const labels = (
+    query: string,
+    from: Array<Later> = laters(),
+  ): Array<string> => quickPicks(from, query).map((later) => later.label);
+
+  test("lists every option for an empty filter", () => {
+    expect(labels("")).toEqual([
       "In 30 minutes",
-      "In 1 hours",
-      "In 3 hours",
+      "In 1 hour",
       "Tomorrow",
       "Next week",
     ]);
+  });
 
-    setLanguage("zh-cn");
+  test("keeps the options whose label contains the text", () => {
+    expect(labels("in")).toEqual(["In 30 minutes", "In 1 hour"]);
+    expect(labels("WEEK")).toEqual(["Next week"]);
+  });
 
-    expect(defaultLaters().map((later) => later.label)).toEqual([
-      "30 分钟后",
-      "1 小时后",
-      "3 小时后",
-      "明天",
-      "下周",
+  test("leads with the typed text when it reads as an option", () => {
+    jest.useFakeTimers({ now: moment("2026-11-29 10:00").toDate() });
+    const picks = quickPicks(laters(), "  in 20   minutes ");
+    expect(picks.map((later) => later.label)).toEqual(["In 20 minutes"]);
+    expect(picks[0]!.later().toString()).toBe("2026-11-29 10:20");
+  });
+
+  test("leaves the typed text out when an option already has its label", () => {
+    expect(labels("tomorrow")).toEqual(["Tomorrow"]);
+    expect(labels("in 1 hours")).toEqual(["In 1 hour"]);
+  });
+
+  test("reads the typed text in English under another language", () => {
+    setLanguage("ja");
+    expect(labels("in 20 minutes")[0]).toBe(parseLater("in 20 minutes").label);
+    expect(labels("tomorrow")).toEqual(["明日"]);
+  });
+
+  test("lists an option once when two have the same label", () => {
+    expect(labels("", parseLaters("In 1 hour\nin 1 hours\nTomorrow"))).toEqual([
+      "In 1 hour",
+      "Tomorrow",
     ]);
+  });
+
+  test("offers nothing for text that is neither an option nor readable", () => {
+    expect(labels("in 20")).toEqual([]);
+    expect(labels("someday")).toEqual([]);
   });
 });
 
@@ -188,10 +229,6 @@ describe("parseLater() - today", () => {
     expect(later.label).toBe("Today");
     expect(later.later().toString()).toBe("2026-11-29");
   });
-
-  test('"today" is not one of the default options', () => {
-    expect(defaultLaters().map((l) => l.label)).not.toContain("Today");
-  });
 });
 
 describe("snoozeTime()", () => {
@@ -238,6 +275,8 @@ describe("latersFor()", () => {
   });
 
   const reminderTime = Time.parse("09:00");
+  const settingLaters = (): Array<Later> =>
+    parseLaters("In 30 minutes\nIn 1 hour\nIn 3 hours\nTomorrow\nNext week");
   const labelsFor = (
     current: string,
     dateOnly: boolean,
@@ -248,15 +287,15 @@ describe("latersFor()", () => {
     );
 
   test("a date-only reminder is offered the whole-day options only", () => {
-    expect(labelsFor("2026-11-29", true, defaultLaters())).toEqual([
+    expect(labelsFor("2026-11-29", true, settingLaters())).toEqual([
       "Tomorrow",
       "Next week",
     ]);
   });
 
   test("any other reminder is offered every option", () => {
-    expect(labelsFor("2026-11-29 09:00", false, defaultLaters())).toEqual(
-      defaultLaters().map((l) => l.label),
+    expect(labelsFor("2026-11-29 09:00", false, settingLaters())).toEqual(
+      settingLaters().map((l) => l.label),
     );
   });
 

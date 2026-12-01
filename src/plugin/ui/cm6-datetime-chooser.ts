@@ -1,7 +1,7 @@
 import "./cm6-datetime-chooser.css";
 import type { EditorView } from "@codemirror/view";
 import type { Reminders } from "model/reminder";
-import type { DateTime } from "model/time";
+import type { DateTime, Later } from "model/time";
 import { moment } from "model/moment";
 import DateTimeChooser from "ui/DateTimeChooser.svelte";
 
@@ -71,6 +71,7 @@ export class CM6DateTimeChooserPopup {
   constructor(
     private editorView: EditorView,
     private reminders: Reminders,
+    private laters: Array<Later>,
     private timeStep: number,
     private weekStart: number,
   ) {
@@ -103,6 +104,7 @@ export class CM6DateTimeChooserPopup {
           this.hide();
         },
         reminders: this.reminders,
+        laters: this.laters,
         timeStep: this.timeStep,
         weekStart: this.weekStart,
         date: moment(),

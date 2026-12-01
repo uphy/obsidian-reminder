@@ -1,6 +1,6 @@
 import "./date-chooser-modal.css";
 import type { Reminders } from "model/reminder";
-import type { DateTime } from "model/time";
+import type { DateTime, Later } from "model/time";
 import { App, Modal, Platform } from "obsidian";
 import DateTimeChooser from "ui/DateTimeChooser.svelte";
 
@@ -12,6 +12,7 @@ class DateTimeChooserModal extends Modal {
   constructor(
     app: App,
     private reminders: Reminders,
+    private laters: Array<Later>,
     private onSelect: (value: DateTime) => void,
     private onCancel: () => void,
     private timeStep: number,
@@ -37,6 +38,7 @@ class DateTimeChooserModal extends Modal {
           this.select(time);
         },
         reminders: this.reminders,
+        laters: this.laters,
         timeStep: this.timeStep,
         weekStart: this.weekStart,
         initialTime: this.initialTime,
@@ -63,6 +65,7 @@ class DateTimeChooserModal extends Modal {
 export function showDateTimeChooserModal(
   app: App,
   reminders: Reminders,
+  laters: Array<Later>,
   timeStep: number = 15,
   weekStart: number = 0,
   initialTime?: DateTime,
@@ -71,6 +74,7 @@ export function showDateTimeChooserModal(
     const modal = new DateTimeChooserModal(
       app,
       reminders,
+      laters,
       resolve,
       reject,
       timeStep,

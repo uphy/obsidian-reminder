@@ -103,6 +103,7 @@ export async function openChooserAndApplyEdit(
   const chosen = await showDateTimeChooserModal(
     plugin.app,
     plugin.reminders,
+    plugin.settings.laters.value,
     plugin.settings.reminderTimeStep.value,
     Number(plugin.settings.weekStart.value),
     initial.span.reminder.time,
