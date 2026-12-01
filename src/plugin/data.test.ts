@@ -98,6 +98,56 @@ describe("PluginData", (): void => {
     expect(saved?.seededTaskStatuses).toBe("[ ] -> [x] TODO\n[v] -> [ ] DONE");
   });
 
+  test("a changed Tasks global filter forces a rescan only while tags are removed", async (): Promise<void> => {
+    let saved: { seededTasksGlobalFilter?: string } | undefined;
+    const load = async (settings: Record<string, unknown>) => {
+      const store: DataStore = {
+        loadData: async () => ({
+          ...savedData(settings),
+          seededTasksGlobalFilter: "TODO",
+        }),
+        saveData: async (data) => {
+          saved = data as typeof saved;
+        },
+      };
+      const data = new PluginData(store, new Reminders(() => {}));
+      await data.load();
+      return data;
+    };
+
+    // "Remove tags from reminder title" is on: titles depend on the filter.
+    const removing = await load({ removeTagsForTasksPlugin: true });
+    removing.updateSeededTasksGlobalFilter("TODO");
+    expect(removing.scanned.value).toBe(true);
+    removing.updateSeededTasksGlobalFilter("TASK");
+    expect(removing.scanned.value).toBe(false);
+    await removing.save(true);
+    expect(saved?.seededTasksGlobalFilter).toBe("TASK");
+
+    // It is off: no title depends on the filter, but it is still recorded.
+    const keeping = await load({});
+    keeping.updateSeededTasksGlobalFilter("TASK");
+    expect(keeping.scanned.value).toBe(true);
+    await keeping.save(true);
+    expect(saved?.seededTasksGlobalFilter).toBe("TASK");
+  });
+
+  test("the last seeded Tasks global filter is the one from data.json until a new one is seeded", async (): Promise<void> => {
+    const store: DataStore = {
+      loadData: async () => ({
+        ...savedData({ removeTagsForTasksPlugin: true }),
+        seededTasksGlobalFilter: "TODO",
+      }),
+      saveData: async () => {},
+    };
+    const data = new PluginData(store, new Reminders(() => {}));
+    await data.load();
+    expect(data.lastSeededTasksGlobalFilter).toBe("TODO");
+
+    data.updateSeededTasksGlobalFilter("TASK");
+    expect(data.lastSeededTasksGlobalFilter).toBe("TASK");
+  });
+
   test("the TaskNotes settings last seen are saved, and a change forces a rescan while TaskNotes is read", async (): Promise<void> => {
     let saved: { scanned: boolean; taskNotesSettings?: unknown } | undefined;
     const store: DataStore = {

@@ -266,7 +266,8 @@ date (⏳), then the start date (🛫), in that order.
 ### Remove tags from reminder title
 
 If checked, the tags (#xxx) will be removed from the reminder title.
-This setting affects only tasks plugin format.
+The Tasks plugin's global filter is removed too, even when it isn't a tag (e.g. `TODO`): it is read from the Tasks plugin's settings when this plugin loads (so a changed global filter applies after restarting Obsidian), and removed wherever it stands as a whole word.
+This setting affects only the Tasks plugin format and the Dataview format.
 
 - Type: `boolean`
 - Values:

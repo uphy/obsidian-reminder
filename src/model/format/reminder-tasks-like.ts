@@ -20,6 +20,32 @@ export function removeTags(text: string): string {
 }
 
 /**
+ * Strip the Tasks plugin's global filter (e.g. `TODO` or `#task`) from
+ * `text` wherever it stands as a whole word, i.e. surrounded by whitespace
+ * or the ends of the text. This is how the Tasks plugin itself recognizes
+ * and removes the filter, so `TODOs` or `#task/sub` are left alone. An
+ * empty filter removes nothing.
+ */
+export function removeGlobalFilter(text: string, globalFilter: string): string {
+  const filter = globalFilter.trim();
+  if (filter === "") {
+    return text;
+  }
+  const escaped = filter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // The lookahead leaves the trailing whitespace unconsumed, so a filter
+  // repeated back to back ("TODO TODO") is removed every time.
+  const removed = text.replace(
+    new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gu"),
+    "$1",
+  );
+  if (removed === text) {
+    return text;
+  }
+  // Close the gap the filter leaves in the middle of the title.
+  return removed.replace(/\s{2,}/g, " ").trim();
+}
+
+/**
  * The narrow model surface that the Tasks-plugin-compatible recurrence-on-
  * done logic (`TasksLikeReminderFormat.modifyReminder`) depends on. Both the
  * Tasks plugin's emoji format and the Dataview format implement this, each

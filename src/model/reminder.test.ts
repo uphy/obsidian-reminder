@@ -393,6 +393,80 @@ describe("Reminders#replaceFile()", (): void => {
 
     expect(reminders.reminders[0]?.muteNotification).toBe(false);
   });
+  test("a line reminder whose title changed on the same line stays muted", (): void => {
+    // A rescan after the Tasks plugin's global filter changed renames the
+    // reminder; a dismissed one must not notify again.
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("TODO Pay rent", "2021-09-08 10:00");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      makeReminder("Pay rent", "2021-09-08 10:00"),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(true);
+  });
+
+  test("a line reminder whose global filter was removed mid-title stays muted", (): void => {
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("Pay #task rent", "2021-09-08 10:00");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      makeReminder("Pay rent", "2021-09-08 10:00"),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(true);
+  });
+
+  test("a task inserted onto a muted task's line with the same time is not muted", (): void => {
+    const reminders = new Reminders(() => {});
+    const time = DateTime.parse("2026-11-29");
+    const original = Reminder.ofLine("file.md", "Call Bob", time, 2, false);
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    const inserted = Reminder.ofLine("file.md", "Buy milk", time, 2, false);
+    const moved = Reminder.ofLine("file.md", "Call Bob", time, 3, false);
+    reminders.replaceFile("file.md", [inserted, moved]);
+
+    expect(inserted.muteNotification).toBe(false);
+    expect(moved.muteNotification).toBe(true);
+  });
+
+  test("a muted line rewritten as another task with the same time is not muted", (): void => {
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("Call Bob", "2026-11-29");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      makeReminder("Call Alice", "2026-11-29"),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(false);
+  });
+
+  test("a line reminder whose title changed on another line is not muted", (): void => {
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("TODO Pay rent", "2021-09-08 10:00");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      Reminder.ofLine(
+        "file.md",
+        "Pay rent",
+        DateTime.parse("2021-09-08 10:00"),
+        1,
+        false,
+      ),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(false);
+  });
 });
 
 describe("Reminders#timeOfDay()", (): void => {
