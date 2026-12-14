@@ -4,6 +4,7 @@ import type { Reminders } from "model/reminder";
 import type { DateTime, Later } from "model/time";
 import { moment } from "model/moment";
 import DateTimeChooser from "ui/DateTimeChooser.svelte";
+import { type PopupSide, placePopup } from "ui/popup-placement";
 
 /**
  * Inline date/time chooser popup for the CodeMirror 6 (Live Preview) editor.
@@ -25,10 +26,6 @@ import DateTimeChooser from "ui/DateTimeChooser.svelte";
 /** Minimum gap between the popup and the viewport edges. */
 const VIEWPORT_MARGIN = 8;
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 export class CM6DateTimeChooserPopup {
   private view: HTMLElement;
   private dateTimeChooser?: DateTimeChooser;
@@ -36,6 +33,16 @@ export class CM6DateTimeChooserPopup {
   private resultReject?: () => void;
   // The document position the popup is anchored to (right after the trigger).
   private anchorPos = 0;
+  // The side of the line the popup is on, once placed (see placePopup()).
+  private side?: PopupSide;
+  // Places the popup again whenever its content changes size: the chooser
+  // switching between the calendar and the quick picks, or another day's
+  // reminder list. Without it the popup kept the top it was given for the
+  // first content, so a popup placed above the line was left floating
+  // away from it once the content shrank. It watches the Svelte root inside
+  // the popup: that one also shrinks when the content does while the popup
+  // is height-limited.
+  private resizeObserver?: ResizeObserver;
 
   private onDocumentMouseDown = (event: MouseEvent): void => {
     if (!this.view.contains(event.target as Node)) {
@@ -112,6 +119,13 @@ export class CM6DateTimeChooserPopup {
     });
     this.position(pos);
     this.view.removeClass("is-measuring");
+    const content = this.view.firstElementChild;
+    if (content != null) {
+      // The editor's own window's constructor, as for the document above.
+      const win = this.win as Window & typeof globalThis;
+      this.resizeObserver = new win.ResizeObserver(this.onReposition);
+      this.resizeObserver.observe(content);
+    }
 
     this.doc.addEventListener("mousedown", this.onDocumentMouseDown, true);
     this.view.addEventListener("keydown", this.onKeyDown);
@@ -131,39 +145,36 @@ export class CM6DateTimeChooserPopup {
   }
 
   /**
-   * Place the popup at the given document position, kept fully inside the
-   * viewport: preferably below the cursor, flipped above it when it would
-   * overflow the bottom edge, and clamped to the viewport otherwise.
+   * Place the popup at the given document position, next to the line and
+   * inside the viewport: below the line, or above it when it does not fit
+   * below. When it fits on neither side it is limited to the larger one and
+   * its content scrolls, so it never covers the line.
    */
   private position(pos: number): void {
     const coords = this.editorView.coordsAtPos(pos);
     const editorRect = this.editorView.dom.getBoundingClientRect();
-    const anchorTop = coords?.top ?? editorRect.top;
-    const anchorBottom = coords?.bottom ?? editorRect.top;
-    const anchorLeft = coords?.left ?? editorRect.left;
-
+    // Measured without the max-height an earlier call set, to get the
+    // height the content takes when nothing limits it.
+    this.view.style.maxHeight = "";
     const { width, height } = this.view.getBoundingClientRect();
+    const placement = placePopup({
+      anchor: {
+        top: coords?.top ?? editorRect.top,
+        bottom: coords?.bottom ?? editorRect.top,
+        left: coords?.left ?? editorRect.left,
+      },
+      size: { width, height },
+      viewport: { width: this.win.innerWidth, height: this.win.innerHeight },
+      margin: VIEWPORT_MARGIN,
+      currentSide: this.side,
+    });
+    this.side = placement.side;
 
-    // Preferred: below the cursor. Flip above when it would overflow the
-    // bottom of the viewport, then clamp into the viewport as a last resort.
-    let top = anchorBottom;
-    const { innerHeight, innerWidth } = this.win;
-    if (top + height > innerHeight - VIEWPORT_MARGIN) {
-      top = anchorTop - height;
+    this.view.style.top = `${placement.top}px`;
+    this.view.style.left = `${placement.left}px`;
+    if (placement.maxHeight !== undefined) {
+      this.view.style.maxHeight = `${placement.maxHeight}px`;
     }
-    top = clamp(
-      top,
-      VIEWPORT_MARGIN,
-      Math.max(innerHeight - height - VIEWPORT_MARGIN, VIEWPORT_MARGIN),
-    );
-    const left = clamp(
-      anchorLeft,
-      VIEWPORT_MARGIN,
-      Math.max(innerWidth - width - VIEWPORT_MARGIN, VIEWPORT_MARGIN),
-    );
-
-    this.view.style.top = `${top}px`;
-    this.view.style.left = `${left}px`;
   }
 
   /** Close the popup without producing a result (used for Escape/click-outside/destroy). */
@@ -186,6 +197,8 @@ export class CM6DateTimeChooserPopup {
   }
 
   private hide(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
     this.doc.removeEventListener("mousedown", this.onDocumentMouseDown, true);
     this.view.removeEventListener("keydown", this.onKeyDown);
     this.editorView.scrollDOM.removeEventListener("scroll", this.onReposition);
