@@ -443,6 +443,37 @@ describe("NotificationWorker", (): void => {
     expect(shown[1]).toBe(reloadedB);
   });
 
+  test("shows the reloaded line on the nearest row when two identical lines were reloaded and one moved", async (): Promise<void> => {
+    const a = makeLineReminder("Water plants", 0);
+    const b = makeLineReminder("Water plants", 5);
+    let expired = [a, b];
+    const reloadedA = makeLineReminder("Water plants", 0);
+    const reloadedB = makeLineReminder("Water plants", 6);
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        if (reminder === a) {
+          a.beingDisplayed = true;
+          window.setTimeout(() => {
+            // A line was inserted above the second task, so it moved from
+            // row 5 to row 6; the line shown first stays muted on row 0.
+            reloadedA.muteNotification = true;
+            expired = [reloadedA, reloadedB];
+            a.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toBe(reloadedB);
+  });
+
   test("shows the reloaded reminder object when the previous popup was displayed", async (): Promise<void> => {
     const r1 = makeReminder("r1");
     const r2 = makeReminder("r2");
