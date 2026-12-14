@@ -217,6 +217,21 @@ export class Reminders {
     );
   }
 
+  /**
+   * Moves `reminder` to `time` and sorts the list again, for a snooze that
+   * updates the reminder before the rewritten line is read back.
+   *
+   * Setting `reminder.time` alone would leave the list out of order: the
+   * re-read then finds the reminders it already holds, so `replaceFile()`
+   * returns early without sorting, and `getExpiredReminders()`, which stops
+   * at the first reminder that is not due, would never reach the ones after
+   * the snoozed reminder's old place.
+   */
+  public reschedule(reminder: Reminder, time: DateTime) {
+    reminder.time = time;
+    this.sortReminders();
+  }
+
   public removeReminder(reminder: Reminder) {
     console.debug("Remove reminder: %o", reminder);
     this.reminders.remove(reminder);
