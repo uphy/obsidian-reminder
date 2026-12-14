@@ -442,4 +442,35 @@ describe("NotificationWorker", (): void => {
     expect(shown).toHaveLength(2);
     expect(shown[1]).toBe(reloadedB);
   });
+
+  test("shows the reloaded reminder object when the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    let expired = [r1, r2];
+    const reloaded = makeReminder("r2");
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        if (reminder === r1) {
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            // The note of r2 is reloaded into a new, unmuted object. Showing
+            // the stale r2 would mute an object `Reminders` no longer holds,
+            // and the stored one would pop up again on the next tick.
+            expired = [r1, reloaded];
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toBe(reloaded);
+    expect(shown[1]).not.toBe(r2);
+  });
 });
