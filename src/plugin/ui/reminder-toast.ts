@@ -16,8 +16,10 @@ export class ReminderToastManager {
   // constructor, mirroring `DndStatusBar`/`ReminderNotifier` -- this class is
   // constructed before the plugin (and `document.body`) is guaranteed ready.
   private containerEl?: HTMLElement;
-  private toasts: Map<string, { el: HTMLElement; component: ReminderView }> =
-    new Map();
+  private toasts: Map<
+    string,
+    { el: HTMLElement; component: ReminderView; reminder: Reminder }
+  > = new Map();
 
   show(reminder: Reminder, laters: Array<Later>, actions: ReminderActions) {
     const key = reminder.key();
@@ -71,7 +73,7 @@ export class ReminderToastManager {
       },
     });
 
-    this.toasts.set(key, { el: cardEl, component });
+    this.toasts.set(key, { el: cardEl, component, reminder });
     this.updateShortcutTarget();
   }
 
@@ -81,6 +83,21 @@ export class ReminderToastManager {
     this.toasts.clear();
     this.containerEl?.remove();
     this.containerEl = undefined;
+  }
+
+  /** The reminders whose toast is on screen. */
+  shownReminders(): Array<Reminder> {
+    return Array.from(this.toasts.values(), ({ reminder }) => reminder);
+  }
+
+  /**
+   * Removes every toast without invoking any of its actions (for "Mute all
+   * current notifications", which has already muted their reminders).
+   */
+  dismissAll() {
+    for (const key of Array.from(this.toasts.keys())) {
+      this.remove(key);
+    }
   }
 
   /**
