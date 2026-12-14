@@ -2,7 +2,7 @@
   import { t } from "i18n";
   import { moment } from "model/moment";
   import { setIcon } from "obsidian";
-  import { tick } from "svelte";
+  import { afterUpdate, tick } from "svelte";
   import type { Reminders } from "model/reminder";
   import { DateTime, type Later, quickPicks } from "model/time";
   import CalendarView from "./Calendar.svelte";
@@ -34,6 +34,12 @@
   export let initialTimeSelected: boolean | undefined = undefined;
   export let timeToggle = false;
   let timeIsFocused = initialTimeSelected ?? initialTime?.hasTimePart ?? false;
+  // Called after every update of the chooser's DOM (the calendar and the
+  // quick picks swapped, another day's reminders listed), before the browser
+  // paints it: the inline popup (cm6-datetime-chooser.ts) places itself
+  // again for the new size there.
+  export let onLayoutChange: (() => void) | undefined = undefined;
+  afterUpdate(() => onLayoutChange?.());
 
   type Mode = "calendar" | "quickpick";
   let mode: Mode = "calendar";
