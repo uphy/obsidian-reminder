@@ -480,8 +480,8 @@ export class ReminderPluginUI {
         // A whole-day choice keeps the time of day of a task line that has
         // one (#11).
         const moved = snoozeTime(shownTime, time);
-        reminder.time = moved;
         reminder.muteNotification = false;
+        this.plugin.reminders.reschedule(reminder, moved);
         this.applyToLine(reminder, {
           type: "snooze",
           shownTime,

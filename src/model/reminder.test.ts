@@ -442,3 +442,45 @@ describe("Reminders#timeOfDay()", (): void => {
     expect(remindersAt("09:00").timeOfDay(time)).toBe("18:30");
   });
 });
+
+describe("Reminders#reschedule()", (): void => {
+  const minutes = (n: number): DateTime =>
+    DateTime.ofEpochMillis(Date.now() + n * 60 * 1000);
+  const line = (title: string, time: DateTime, row: number): Reminder =>
+    Reminder.ofLine("file.md", title, time, row, false);
+
+  test("a snoozed reminder no longer holds back a later one that comes due", (): void => {
+    const reminders = new Reminders(() => {});
+    const a = line("A", minutes(-2), 0);
+    const b = line("B", minutes(-1), 1);
+    reminders.replaceFile("file.md", [a, b]);
+    const moved = minutes(60 * 24);
+
+    // "Remind me later" on A, then the re-read of the rewritten line, which
+    // finds the same reminders as the ones already stored.
+    reminders.reschedule(a, moved);
+    const changed = reminders.replaceFile("file.md", [
+      line("A", moved, 0),
+      line("B", b.time, 1),
+    ]);
+
+    expect(changed).toBe(false);
+    expect(a.time).toBe(moved);
+    expect(reminders.reminders.map((r) => r.title)).toEqual(["B", "A"]);
+    expect(
+      reminders.getExpiredReminders(Time.parse("09:00")).map((r) => r.title),
+    ).toEqual(["B"]);
+  });
+
+  test("tells the listeners that the list changed", (): void => {
+    const onChange = jest.fn();
+    const reminders = new Reminders(onChange);
+    const a = line("A", minutes(-2), 0);
+    reminders.replaceFile("file.md", [a]);
+    onChange.mockClear();
+
+    reminders.reschedule(a, minutes(30));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
