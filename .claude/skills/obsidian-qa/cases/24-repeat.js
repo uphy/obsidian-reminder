@@ -30,7 +30,8 @@ ok("R2 'when done' counts from today", out.r2.startsWith(`reminder: ${day(7)}\n`
 // R3 snooze then done
 tSnooze(toast("R3 snooze"), "Tomorrow"); await sleep(1400);
 out.r3a = await fmOf(D + "R3 snooze.md");
-ok("R3 snooze moves the date and notes the occurrence", out.r3a.includes(`reminder: ${day(1)}T09:00:00`) && out.r3a.includes(`reminder-occurrence: ${b}`), out.r3a);
+// "Tomorrow" moves the day and keeps the time of day the reminder had.
+ok("R3 snooze moves the date, keeps the time and notes the occurrence", out.r3a.includes(`reminder: ${day(1)}T${base.format("HH:mm")}:00`) && out.r3a.includes(`reminder-occurrence: ${b}`), out.r3a);
 // make the snoozed one due now by hand is a manual change -> series restarts; instead press Done through the dialog path: service apply
 const r3 = p.reminders.reminders.find((r) => r.file.endsWith("R3 snooze.md"));
 out.r3apply = await p._noteReminders.apply(r3, { type: "done", expected: r3.time, now: r3.time.constructor.now ? r3.time.constructor.now() : r3.time });
