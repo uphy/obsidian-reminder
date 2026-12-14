@@ -2,6 +2,34 @@
   /* Positioned against the viewport: `position()` writes top/left from
      coordsAtPos(), which returns viewport-relative coordinates. */
   position: fixed;
+  /* `position()` sets a max-height when the popup fits neither above nor
+     below its line. The day's reminder list under the calendar then
+     shrinks and scrolls (the rules below), so the calendar, the time and
+     the OK button stay in view; the whole popup scrolls only when even
+     those do not fit. */
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.date-time-chooser-popup .dtchooser,
+.date-time-chooser-popup .dtchooser .dtchooser-calendar-area,
+.date-time-chooser-popup .dtchooser .reminder-calendar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.date-time-chooser-popup .dtchooser > :not(.dtchooser-calendar-area),
+.date-time-chooser-popup .dtchooser .reminder-calendar > :not(.footer) {
+  flex-shrink: 0;
+}
+/* Not stretched to the reminder list's width: Calendar.svelte sizes the list
+   to the table's width, which has to be the table's own. */
+.date-time-chooser-popup .dtchooser .reminder-calendar > table {
+  align-self: flex-start;
+}
+.date-time-chooser-popup .dtchooser .reminder-calendar > .footer {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* Set while the popup is in the DOM but not yet measured and placed, so it
@@ -9,3 +37,4 @@
 .date-time-chooser-popup.is-measuring {
   visibility: hidden;
 }
+
