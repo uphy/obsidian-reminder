@@ -290,4 +290,32 @@ describe("NotificationWorker", (): void => {
 
     expect(events).toStrictEqual(["show:r1", "cleared", "show:r2"]);
   });
+
+  test("skips a reminder muted while the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    const r3 = makeReminder("r3");
+    const shown: Array<string> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => [r1, r2, r3],
+      showReminder: (reminder) => {
+        shown.push(reminder.title);
+        if (reminder === r1) {
+          // "Mute all reminders..." on the r1 popup mutes the rest while it
+          // is open, then closes it.
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            r2.muteNotification = true;
+            r3.muteNotification = true;
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toStrictEqual(["r1"]);
+  });
 });

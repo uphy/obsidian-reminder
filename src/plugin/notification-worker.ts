@@ -127,6 +127,12 @@ export class NotificationWorker {
             // be dismissed before displaying the next.
             await this.sleep(100);
           }
+          if (reminder.muteNotification) {
+            // Muted while the previous popup was open -- by "Mute all
+            // reminders..." on it, or the command -- so it must not pop up
+            // after all.
+            continue;
+          }
         }
         this.deps.showReminder(reminder);
         previousReminder = reminder;
