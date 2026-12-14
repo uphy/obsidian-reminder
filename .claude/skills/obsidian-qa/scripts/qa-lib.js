@@ -8,12 +8,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // localStorage so they survive plugin and window reloads. 99-end.js puts
 // them back.
 const SNAPSHOT_KEY = "obsidian-reminder-qa-snapshot";
-const settingKeys = () => Object.keys(s).filter((k) => s[k] && s[k].rawValue !== undefined);
+// Every setting the plugin persists, taken the way `PluginData` saves them
+// (`s.settings.forEach(... store ...)`): the named fields of `Settings` miss
+// some, e.g. the per-format switches such as
+// `enableKanbanPluginReminderFormat`, which only that collection holds.
 if (localStorage.getItem(SNAPSHOT_KEY) == null) {
-  const snapshot = { settings: {}, names: {} };
-  for (const k of settingKeys()) snapshot.settings[k] = s[k].rawValue.value;
-  for (const k of Object.keys(s.taskNotesPropertyNames ?? {})) snapshot.names[k] = s.taskNotesPropertyNames[k].rawValue.value;
-  localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+  const all = {};
+  s.settings.forEach((setting) => setting.store(all));
+  localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ all }));
 }
 // `qa-run.sh --step NAME[@LANGUAGE]`: the step of a case that does one step
 // per call, and the plugin's UI language for this call. The checks click
