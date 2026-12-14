@@ -4,6 +4,7 @@ import type { Reminders } from "model/reminder";
 import type { DateTime, Later } from "model/time";
 import { moment } from "model/moment";
 import DateTimeChooser from "ui/DateTimeChooser.svelte";
+import { ExclusivePopup } from "./exclusive-popup";
 
 /**
  * Inline date/time chooser popup for the CodeMirror 6 (Live Preview) editor.
@@ -24,6 +25,14 @@ import DateTimeChooser from "ui/DateTimeChooser.svelte";
  */
 /** Minimum gap between the popup and the viewport edges. */
 const VIEWPORT_MARGIN = 8;
+
+/**
+ * The chooser popup that is open, in any editor and window. Showing one
+ * closes the one already open: running "Show calendar popup" again while a
+ * popup was open used to stack a second one on top, and Escape then closed
+ * only the one with focus.
+ */
+const openPopup = new ExclusivePopup<CM6DateTimeChooserPopup>();
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -86,6 +95,9 @@ export class CM6DateTimeChooserPopup {
   /** Show the popup near the given document position and wait for a result. */
   show(pos: number): Promise<DateTime> {
     this.anchorPos = pos;
+    // Closes the popup already open, before this one takes the focus: the
+    // closing one hands the focus back to its editor.
+    openPopup.open(this);
 
     // Attach the container to the DOM before mounting the Svelte component:
     // Calendar.svelte's onMount reads `table.clientWidth` to size the footer
@@ -186,6 +198,7 @@ export class CM6DateTimeChooserPopup {
   }
 
   private hide(): void {
+    openPopup.release(this);
     this.doc.removeEventListener("mousedown", this.onDocumentMouseDown, true);
     this.view.removeEventListener("keydown", this.onKeyDown);
     this.editorView.scrollDOM.removeEventListener("scroll", this.onReposition);
