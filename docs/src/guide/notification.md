@@ -120,10 +120,10 @@ A muted reminder becomes active again if you:
 
 If notifications have piled up (for example, after a vacation), you can mute every currently overdue reminder in one action:
 
-- Click `Mute all reminders…` at the bottom of a notification popup.
+- Click `Mute all reminders…` at the bottom of a notification popup in the [modal style](#toast-style).
 - Run `Mute all current notifications` from the command palette.
 
-This mutes every reminder that is currently overdue, the same way [muting a single reminder](#mute-notification) does. Unlike [pausing notifications](#pausing-notifications-temporarily-do-not-disturb), which is temporary and lets overdue reminders notify you again once it ends, mute-all is permanent per reminder: each muted reminder stays muted (and survives restarts) until you interact with it as described above.
+This mutes every reminder that is currently overdue, the same way [muting a single reminder](#mute-notification) does, and closes every [toast](#toast-style) and system notification still on screen. The command is available whenever there is something to mute or close, so it also clears the toasts that pile up when [Re-notify muted reminders on startup](/setting/#re-notify-muted-reminders-on-startup) brings every overdue reminder back at startup. Unlike [pausing notifications](#pausing-notifications-temporarily-do-not-disturb), which is temporary and lets overdue reminders notify you again once it ends, mute-all is permanent per reminder: each muted reminder stays muted (and survives restarts) until you interact with it as described above.
 
 ## Pausing notifications temporarily (do not disturb)
 

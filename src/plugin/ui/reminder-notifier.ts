@@ -56,6 +56,27 @@ export class ReminderNotifier {
   }
 
   /**
+   * The reminders with a toast or a system notification on screen, one per
+   * surface (a reminder shown on both appears twice). A popup modal is not
+   * tracked here.
+   */
+  shownReminders(): Array<Reminder> {
+    return [
+      ...this.toastManager.shownReminders(),
+      ...this.systemNotifier.shownReminders(),
+    ];
+  }
+
+  /**
+   * Removes every toast and closes every system notification without acting
+   * on them (for "Mute all current notifications").
+   */
+  dismissAll() {
+    this.toastManager.dismissAll();
+    this.systemNotifier.dismissAll();
+  }
+
+  /**
    * Removes toasts and closes system notifications whose reminder key is no
    * longer present in the current data -- e.g. the reminder was marked done
    * or snoozed on another device and synced in, its date was edited into the

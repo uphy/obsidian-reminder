@@ -28,6 +28,8 @@ import type { WriteResult } from "plugin/note-reminders";
 import { showPauseDurationChooser } from "plugin/dnd";
 import { applyLineAction } from "plugin/line-reminders";
 import type { LineReminderAction } from "plugin/line-reminders";
+import { muteAll } from "plugin/mute-all";
+import type { MuteAllDeps } from "plugin/mute-all";
 import { rebuildMarkdownViews } from "plugin/obsidian-hack/leaf";
 import { monkeyPatchConsole } from "plugin/obsidian-hack/obsidian-debug-mobile";
 import { HOVER_LINK_SOURCE } from "ui/markdown-link";
@@ -420,6 +422,35 @@ export class ReminderPluginUI {
     }
   }
 
+  /**
+   * The state "Mute all current notifications" works on: the overdue
+   * reminders and the notifications on screen (see `plugin/mute-all.ts`).
+   */
+  muteAllDeps(): MuteAllDeps {
+    return {
+      expiredReminders: () =>
+        this.plugin.reminders.getExpiredReminders(
+          this.plugin.settings.reminderTime.value,
+        ),
+      shownReminders: () => this.reminderNotifier.shownReminders(),
+      dismissShown: () => this.reminderNotifier.dismissAll(),
+    };
+  }
+
+  /**
+   * Mutes every overdue reminder, closes every toast and system
+   * notification, and tells the user how many reminders that was.
+   *
+   * @param alsoMuted reminders shown on a surface that isn't tracked, i.e.
+   * the popup modal the action came from.
+   */
+  muteAllNotifications(alsoMuted: ReadonlyArray<Reminder> = []) {
+    const count = muteAll(this.muteAllDeps(), alsoMuted);
+    this.reload(true);
+    void this.plugin.data.save(true);
+    new Notice(tn(count, "Muted {count} reminder", "Muted {count} reminders"));
+  }
+
   showReminder(reminder: Reminder, trigger: NotificationTrigger = "scheduled") {
     reminder.muteNotification = true;
     // The time this notification is shown for. An action on a note reminder
@@ -514,23 +545,10 @@ export class ReminderPluginUI {
       },
       muteAll: () => {
         console.debug("Mute all reminders");
-        // +1 for the currently displayed reminder: it was already flagged
-        // muted at display time (top of `showReminder()`), so
-        // `muteExpiredReminders()` never counts it as newly muted, but from
-        // the user's perspective this action is what mutes it.
-        const count =
-          this.plugin.reminders.muteExpiredReminders(
-            this.plugin.settings.reminderTime.value,
-          ) + 1;
-        // Already covered by muteExpiredReminders() in the common case, but
-        // set explicitly to stay correct even if this reminder's expiry
-        // check races with the bulk mute above.
-        reminder.muteNotification = true;
-        this.reload(true);
-        void this.plugin.data.save(true);
-        new Notice(
-          tn(count, "Muted {count} reminder", "Muted {count} reminders"),
-        );
+        // The reminder of this popup is passed along: a modal is not among
+        // the notifications `ReminderNotifier` tracks, but from the user's
+        // perspective this action is what mutes it.
+        this.muteAllNotifications([reminder]);
       },
     };
     this.reminderNotifier.show(reminder, actions, trigger);

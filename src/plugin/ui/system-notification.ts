@@ -10,6 +10,7 @@ import type { ReminderActions } from "./reminder-actions";
 /** A system notification tracked so it can be dismissed programmatically. */
 interface TrackedSystemNotification {
   notification: { close: () => void };
+  reminder: Reminder;
   // Set right before we call `notification.close()` ourselves (e.g. from
   // `sync()`/`destroy()`, or replacing a stale notification for the same
   // key), so the "close" event handler can tell that apart from the user
@@ -81,6 +82,7 @@ export class SystemNotifier {
     });
     const tracked: TrackedSystemNotification = {
       notification: n,
+      reminder,
       closedByPlugin: false,
     };
     this.systemNotifications.set(key, tracked);
@@ -120,6 +122,11 @@ export class SystemNotifier {
           this.keepSystemNotificationOnScreen.value,
         );
         n.on("action", (_: unknown, index: number) => {
+          // The user acted on it, so it is no longer on screen. Stop
+          // tracking it even when the action leaves the reminder in the data
+          // (e.g. a note write that is blocked); otherwise the stale entry
+          // would keep "Mute all current notifications" available.
+          this.close(key);
           if (index === 0) {
             actions.done();
             return;
@@ -140,8 +147,25 @@ export class SystemNotifier {
     n.show();
   }
 
+  /** The reminders whose system notification is tracked as on screen. */
+  shownReminders(): Array<Reminder> {
+    return Array.from(
+      this.systemNotifications.values(),
+      ({ reminder }) => reminder,
+    );
+  }
+
   /** Closes every tracked system notification (for plugin unload). */
   destroy() {
+    this.dismissAll();
+  }
+
+  /**
+   * Closes every tracked system notification as the plugin, so none of them
+   * acts on its reminder (for "Mute all current notifications", which has
+   * already muted their reminders).
+   */
+  dismissAll() {
     for (const key of Array.from(this.systemNotifications.keys())) {
       this.close(key);
     }

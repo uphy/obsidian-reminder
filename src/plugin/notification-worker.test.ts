@@ -13,6 +13,16 @@ function makeReminder(title: string): Reminder {
   );
 }
 
+function makeLineReminder(title: string, row: number): Reminder {
+  return Reminder.ofLine(
+    "file.md",
+    title,
+    DateTime.parse("2021-09-08"),
+    row,
+    false,
+  );
+}
+
 function createDeps(
   overrides: Partial<NotificationWorkerDeps> = {},
 ): NotificationWorkerDeps {
@@ -289,5 +299,217 @@ describe("NotificationWorker", (): void => {
     await callPeriodicTask(worker);
 
     expect(events).toStrictEqual(["show:r1", "cleared", "show:r2"]);
+  });
+
+  test("skips a reminder muted while the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    const r3 = makeReminder("r3");
+    const shown: Array<string> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => [r1, r2, r3],
+      showReminder: (reminder) => {
+        shown.push(reminder.title);
+        if (reminder === r1) {
+          // "Mute all reminders..." on the r1 popup mutes the rest while it
+          // is open, then closes it.
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            r2.muteNotification = true;
+            r3.muteNotification = true;
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toStrictEqual(["r1"]);
+  });
+
+  test("skips a reminder whose note was reloaded and muted while the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    let expired = [r1, r2];
+    const shown: Array<string> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder.title);
+        if (reminder === r1) {
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            // The note of r2 is reloaded into a new object, which "Mute all
+            // reminders..." on the r1 popup then mutes. The old object the
+            // worker started with stays unmuted.
+            const reloaded = makeReminder("r2");
+            reloaded.muteNotification = true;
+            expired = [r1, reloaded];
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toStrictEqual(["r1"]);
+  });
+
+  test("skips a reminder that is no longer overdue after the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    let expired = [r1, r2];
+    const shown: Array<string> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder.title);
+        if (reminder === r1) {
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            // r2 was marked done in its note meanwhile.
+            expired = [r1];
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toStrictEqual(["r1"]);
+  });
+
+  test("shows the second of two identical task lines right after the first", async (): Promise<void> => {
+    // Identical lines share a key, so the re-lookup must not resolve the
+    // second one to the first, which showing it has just muted.
+    const a = makeLineReminder("Water plants", 0);
+    const b = makeLineReminder("Water plants", 1);
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => [a, b],
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        reminder.muteNotification = true;
+        if (reminder === a) {
+          a.beingDisplayed = true;
+          window.setTimeout(() => {
+            a.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toBe(a);
+    expect(shown[1]).toBe(b);
+  });
+
+  test("shows the reloaded line on the same row when two identical lines were reloaded", async (): Promise<void> => {
+    const a = makeLineReminder("Water plants", 0);
+    const b = makeLineReminder("Water plants", 1);
+    let expired = [a, b];
+    const reloadedA = makeLineReminder("Water plants", 0);
+    const reloadedB = makeLineReminder("Water plants", 1);
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        if (reminder === a) {
+          a.beingDisplayed = true;
+          window.setTimeout(() => {
+            // The note is reloaded; the line shown first stays muted.
+            reloadedA.muteNotification = true;
+            expired = [reloadedA, reloadedB];
+            a.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toBe(reloadedB);
+  });
+
+  test("shows the reloaded line on the nearest row when identical lines were reloaded and moved", async (): Promise<void> => {
+    // Three identical lines, so the nearest candidate for the second one is
+    // not the last one with its key: taking the last match would show the
+    // third line twice and the second one never.
+    const a = makeLineReminder("Water plants", 0);
+    const b = makeLineReminder("Water plants", 5);
+    const c = makeLineReminder("Water plants", 10);
+    let expired = [a, b, c];
+    const reloadedA = makeLineReminder("Water plants", 0);
+    const reloadedB = makeLineReminder("Water plants", 6);
+    const reloadedC = makeLineReminder("Water plants", 11);
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        if (reminder === a) {
+          a.beingDisplayed = true;
+          window.setTimeout(() => {
+            // A line was inserted above the second task, so it and the
+            // third one moved down a row; the line shown first stays muted
+            // on row 0.
+            reloadedA.muteNotification = true;
+            expired = [reloadedA, reloadedB, reloadedC];
+            a.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(3);
+    expect(shown[0]).toBe(a);
+    expect(shown[1]).toBe(reloadedB);
+    expect(shown[2]).toBe(reloadedC);
+  });
+
+  test("shows the reloaded reminder object when the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    let expired = [r1, r2];
+    const reloaded = makeReminder("r2");
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        if (reminder === r1) {
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            // The note of r2 is reloaded into a new, unmuted object. Showing
+            // the stale r2 would mute an object `Reminders` no longer holds,
+            // and the stored one would pop up again on the next tick.
+            expired = [r1, reloaded];
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toBe(reloaded);
+    expect(shown[1]).not.toBe(r2);
   });
 });

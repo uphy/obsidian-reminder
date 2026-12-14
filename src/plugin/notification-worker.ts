@@ -113,7 +113,7 @@ export class NotificationWorker {
     }
 
     let previousReminder: Reminder | undefined = undefined;
-    for (const reminder of expired) {
+    for (let reminder of expired) {
       if (this.deps.isLayoutReady()) {
         if (reminder.muteNotification) {
           // We don't want to set `previousReminder` in this case as the current
@@ -127,11 +127,58 @@ export class NotificationWorker {
             // be dismissed before displaying the next.
             await this.sleep(100);
           }
+          // `expired` was read before the wait. While the previous popup was
+          // open, this reminder may have been muted -- by "Mute all
+          // reminders..." on it, or the command -- done, snoozed, or its note
+          // reloaded into a new object that carries the flag. Look it up
+          // again, so it pops up only if it is still overdue and unmuted now.
+          const current = this.findCurrent(
+            reminder,
+            this.deps.getExpiredReminders(),
+          );
+          if (current === undefined || current.muteNotification) {
+            continue;
+          }
+          reminder = current;
         }
         this.deps.showReminder(reminder);
         previousReminder = reminder;
       }
     }
+  }
+
+  /**
+   * Finds `reminder` in `fresh`, a list read after it was captured. The same
+   * object wins. Otherwise its note was reloaded into new objects, and the
+   * one with the same key is taken -- on the same row or the nearest one, as
+   * two identical task lines in a file share a key.
+   */
+  private findCurrent(
+    reminder: Reminder,
+    fresh: Array<Reminder>,
+  ): Reminder | undefined {
+    if (fresh.includes(reminder)) {
+      return reminder;
+    }
+    const key = reminder.key();
+    const row = reminder.row();
+    let found: Reminder | undefined = undefined;
+    let foundDistance = Infinity;
+    for (const candidate of fresh) {
+      if (candidate.key() !== key) {
+        continue;
+      }
+      const candidateRow = candidate.row();
+      const distance =
+        row === undefined || candidateRow === undefined
+          ? 0
+          : Math.abs(candidateRow - row);
+      if (distance < foundDistance) {
+        found = candidate;
+        foundDistance = distance;
+      }
+    }
+    return found;
   }
 
   /* An asynchronous sleep function. To use it you must `await` as it hands
