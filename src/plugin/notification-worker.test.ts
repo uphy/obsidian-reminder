@@ -443,12 +443,17 @@ describe("NotificationWorker", (): void => {
     expect(shown[1]).toBe(reloadedB);
   });
 
-  test("shows the reloaded line on the nearest row when two identical lines were reloaded and one moved", async (): Promise<void> => {
+  test("shows the reloaded line on the nearest row when identical lines were reloaded and moved", async (): Promise<void> => {
+    // Three identical lines, so the nearest candidate for the second one is
+    // not the last one with its key: taking the last match would show the
+    // third line twice and the second one never.
     const a = makeLineReminder("Water plants", 0);
     const b = makeLineReminder("Water plants", 5);
-    let expired = [a, b];
+    const c = makeLineReminder("Water plants", 10);
+    let expired = [a, b, c];
     const reloadedA = makeLineReminder("Water plants", 0);
     const reloadedB = makeLineReminder("Water plants", 6);
+    const reloadedC = makeLineReminder("Water plants", 11);
     const shown: Array<Reminder> = [];
     const deps = createDeps({
       getExpiredReminders: () => expired,
@@ -457,10 +462,11 @@ describe("NotificationWorker", (): void => {
         if (reminder === a) {
           a.beingDisplayed = true;
           window.setTimeout(() => {
-            // A line was inserted above the second task, so it moved from
-            // row 5 to row 6; the line shown first stays muted on row 0.
+            // A line was inserted above the second task, so it and the
+            // third one moved down a row; the line shown first stays muted
+            // on row 0.
             reloadedA.muteNotification = true;
-            expired = [reloadedA, reloadedB];
+            expired = [reloadedA, reloadedB, reloadedC];
             a.beingDisplayed = false;
           }, 50);
         }
@@ -470,8 +476,10 @@ describe("NotificationWorker", (): void => {
 
     await callPeriodicTask(worker);
 
-    expect(shown).toHaveLength(2);
+    expect(shown).toHaveLength(3);
+    expect(shown[0]).toBe(a);
     expect(shown[1]).toBe(reloadedB);
+    expect(shown[2]).toBe(reloadedC);
   });
 
   test("shows the reloaded reminder object when the previous popup was displayed", async (): Promise<void> => {
