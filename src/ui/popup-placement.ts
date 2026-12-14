@@ -47,9 +47,13 @@ function clamp(value: number, min: number, max: number): number {
  */
 export function placePopup(input: PopupPlacementInput): PopupPlacement {
   const { anchor, size, viewport, margin, currentSide } = input;
+  // The room is measured from the line clamped into the viewport: a line the
+  // editor scrolled out of it would otherwise leave more room on one side
+  // than the viewport has, and a popup sized to it would run past the edge.
+  const edgeMax = Math.max(viewport.height - margin, margin);
   const room: Record<PopupSide, number> = {
-    below: viewport.height - margin - anchor.bottom,
-    above: anchor.top - margin,
+    below: viewport.height - margin - clamp(anchor.bottom, margin, edgeMax),
+    above: clamp(anchor.top, margin, edgeMax) - margin,
   };
   const order: Array<PopupSide> =
     currentSide === "above" ? ["above", "below"] : ["below", "above"];

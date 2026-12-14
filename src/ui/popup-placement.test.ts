@@ -92,6 +92,19 @@ describe("placePopup()", (): void => {
     expect(placePopup(input(1200, 300)).top).toBe(1000 - 300 - margin);
   });
 
+  test("a limited popup stays inside the viewport when the line is scrolled out of it", (): void => {
+    // 1100 fits in neither 1000 - 8 - 8 = 984 nor 0 once the line is
+    // clamped into the viewport, so it is limited too.
+    for (const anchorTop of [-200, 1200]) {
+      for (const height of [1100, 1400]) {
+        const p = placePopup(input(anchorTop, height));
+        expect(p.maxHeight).toBe(1000 - 2 * margin);
+        expect(p.top).toBeGreaterThanOrEqual(margin);
+        expect(p.top + p.maxHeight!).toBeLessThanOrEqual(1000 - margin);
+      }
+    }
+  });
+
   test("is moved left to stay inside the viewport", (): void => {
     const p = placePopup({
       ...input(100, 300),
