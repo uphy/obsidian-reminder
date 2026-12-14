@@ -113,7 +113,7 @@ export class NotificationWorker {
     }
 
     let previousReminder: Reminder | undefined = undefined;
-    for (const reminder of expired) {
+    for (let reminder of expired) {
       if (this.deps.isLayoutReady()) {
         if (reminder.muteNotification) {
           // We don't want to set `previousReminder` in this case as the current
@@ -127,12 +127,20 @@ export class NotificationWorker {
             // be dismissed before displaying the next.
             await this.sleep(100);
           }
-          if (reminder.muteNotification) {
-            // Muted while the previous popup was open -- by "Mute all
-            // reminders..." on it, or the command -- so it must not pop up
-            // after all.
+          // `expired` was read before the wait. While the previous popup was
+          // open, this reminder may have been muted -- by "Mute all
+          // reminders..." on it, or the command -- done, snoozed, or its note
+          // reloaded into a new object that carries the flag. Look it up
+          // again by key, so it pops up only if it is still overdue and
+          // unmuted now.
+          const key = reminder.key();
+          const current = this.deps
+            .getExpiredReminders()
+            .find((r) => r.key() === key);
+          if (current === undefined || current.muteNotification) {
             continue;
           }
+          reminder = current;
         }
         this.deps.showReminder(reminder);
         previousReminder = reminder;

@@ -122,6 +122,11 @@ export class SystemNotifier {
           this.keepSystemNotificationOnScreen.value,
         );
         n.on("action", (_: unknown, index: number) => {
+          // The user acted on it, so it is no longer on screen. Stop
+          // tracking it even when the action leaves the reminder in the data
+          // (e.g. a note write that is blocked); otherwise the stale entry
+          // would keep "Mute all current notifications" available.
+          this.close(key);
           if (index === 0) {
             actions.done();
             return;

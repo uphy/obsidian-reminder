@@ -318,4 +318,60 @@ describe("NotificationWorker", (): void => {
 
     expect(shown).toStrictEqual(["r1"]);
   });
+
+  test("skips a reminder whose note was reloaded and muted while the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    let expired = [r1, r2];
+    const shown: Array<string> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder.title);
+        if (reminder === r1) {
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            // The note of r2 is reloaded into a new object, which "Mute all
+            // reminders..." on the r1 popup then mutes. The old object the
+            // worker started with stays unmuted.
+            const reloaded = makeReminder("r2");
+            reloaded.muteNotification = true;
+            expired = [r1, reloaded];
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toStrictEqual(["r1"]);
+  });
+
+  test("skips a reminder that is no longer overdue after the previous popup was displayed", async (): Promise<void> => {
+    const r1 = makeReminder("r1");
+    const r2 = makeReminder("r2");
+    let expired = [r1, r2];
+    const shown: Array<string> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder.title);
+        if (reminder === r1) {
+          r1.beingDisplayed = true;
+          window.setTimeout(() => {
+            // r2 was marked done in its note meanwhile.
+            expired = [r1];
+            r1.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toStrictEqual(["r1"]);
+  });
 });
