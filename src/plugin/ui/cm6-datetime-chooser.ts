@@ -166,7 +166,18 @@ export class CM6DateTimeChooserPopup {
     const coords = this.editorView.coordsAtPos(pos);
     const editorRect = this.editorView.dom.getBoundingClientRect();
     // Measured without the max-height an earlier call set, to get the
-    // height the content takes when nothing limits it.
+    // height the content takes when nothing limits it. Nothing overflows
+    // during that measurement, so the browser resets the scroll position of
+    // a limited popup to the top: it is saved here and put back below, or
+    // the list would jump back to its top on every update (hovering a
+    // quick pick, focusing the time).
+    const scrollers = [
+      this.view,
+      ...Array.from(
+        this.view.querySelectorAll<HTMLElement>(".reminder-calendar > .footer"),
+      ),
+    ];
+    const scrollTops = scrollers.map((el) => el.scrollTop);
     this.view.style.maxHeight = "";
     const { width, height } = this.view.getBoundingClientRect();
     const placement = placePopup({
@@ -187,6 +198,9 @@ export class CM6DateTimeChooserPopup {
     if (placement.maxHeight !== undefined) {
       this.view.style.maxHeight = `${placement.maxHeight}px`;
     }
+    scrollers.forEach((el, i) => {
+      el.scrollTop = scrollTops[i]!;
+    });
   }
 
   /** Close the popup without producing a result (used for Escape/click-outside/destroy). */
