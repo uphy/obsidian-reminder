@@ -35,14 +35,18 @@ export class CM6DateTimeChooserPopup {
   private anchorPos = 0;
   // The side of the line the popup is on, once placed (see placePopup()).
   private side?: PopupSide;
-  // Places the popup again whenever its content changes size: the chooser
-  // switching between the calendar and the quick picks, or another day's
-  // reminder list. Without it the popup kept the top it was given for the
-  // first content, so a popup placed above the line was left floating
-  // away from it once the content shrank. It watches the Svelte root inside
-  // the popup: that one also shrinks when the content does while the popup
-  // is height-limited.
+  // The popup is placed again whenever its content changes size: the
+  // chooser switching between the calendar and the quick picks, or another
+  // day's reminder list. Without it the popup kept the top it was given for
+  // the first content, so a popup placed above the line was left floating
+  // away from it once the content shrank. Those changes are the chooser's
+  // own updates, reported by its `onLayoutChange` before they are painted.
+  // This observer catches the rest (e.g. a title's Markdown rendered later)
+  // on the next frame: placing it inside the observer's callback would
+  // resize the observed element there, which the browser reports as a
+  // "ResizeObserver loop" error.
   private resizeObserver?: ResizeObserver;
+  private repositionFrame?: number;
 
   private onDocumentMouseDown = (event: MouseEvent): void => {
     if (!this.view.contains(event.target as Node)) {
@@ -115,6 +119,7 @@ export class CM6DateTimeChooserPopup {
         timeStep: this.timeStep,
         weekStart: this.weekStart,
         date: moment(),
+        onLayoutChange: this.onReposition,
       },
     });
     this.position(pos);
@@ -123,7 +128,14 @@ export class CM6DateTimeChooserPopup {
     if (content != null) {
       // The editor's own window's constructor, as for the document above.
       const win = this.win as Window & typeof globalThis;
-      this.resizeObserver = new win.ResizeObserver(this.onReposition);
+      this.resizeObserver = new win.ResizeObserver(() => {
+        if (this.repositionFrame === undefined) {
+          this.repositionFrame = this.win.requestAnimationFrame(() => {
+            this.repositionFrame = undefined;
+            this.onReposition();
+          });
+        }
+      });
       this.resizeObserver.observe(content);
     }
 
@@ -199,6 +211,10 @@ export class CM6DateTimeChooserPopup {
   private hide(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    if (this.repositionFrame !== undefined) {
+      this.win.cancelAnimationFrame(this.repositionFrame);
+      this.repositionFrame = undefined;
+    }
     this.doc.removeEventListener("mousedown", this.onDocumentMouseDown, true);
     this.view.removeEventListener("keydown", this.onKeyDown);
     this.editorView.scrollDOM.removeEventListener("scroll", this.onReposition);
