@@ -13,6 +13,16 @@ function makeReminder(title: string): Reminder {
   );
 }
 
+function makeLineReminder(title: string, row: number): Reminder {
+  return Reminder.ofLine(
+    "file.md",
+    title,
+    DateTime.parse("2021-09-08"),
+    row,
+    false,
+  );
+}
+
 function createDeps(
   overrides: Partial<NotificationWorkerDeps> = {},
 ): NotificationWorkerDeps {
@@ -373,5 +383,63 @@ describe("NotificationWorker", (): void => {
     await callPeriodicTask(worker);
 
     expect(shown).toStrictEqual(["r1"]);
+  });
+
+  test("shows the second of two identical task lines right after the first", async (): Promise<void> => {
+    // Identical lines share a key, so the re-lookup must not resolve the
+    // second one to the first, which showing it has just muted.
+    const a = makeLineReminder("Water plants", 0);
+    const b = makeLineReminder("Water plants", 1);
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => [a, b],
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        reminder.muteNotification = true;
+        if (reminder === a) {
+          a.beingDisplayed = true;
+          window.setTimeout(() => {
+            a.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toBe(a);
+    expect(shown[1]).toBe(b);
+  });
+
+  test("shows the reloaded line on the same row when two identical lines were reloaded", async (): Promise<void> => {
+    const a = makeLineReminder("Water plants", 0);
+    const b = makeLineReminder("Water plants", 1);
+    let expired = [a, b];
+    const reloadedA = makeLineReminder("Water plants", 0);
+    const reloadedB = makeLineReminder("Water plants", 1);
+    const shown: Array<Reminder> = [];
+    const deps = createDeps({
+      getExpiredReminders: () => expired,
+      showReminder: (reminder) => {
+        shown.push(reminder);
+        if (reminder === a) {
+          a.beingDisplayed = true;
+          window.setTimeout(() => {
+            // The note is reloaded; the line shown first stays muted.
+            reloadedA.muteNotification = true;
+            expired = [reloadedA, reloadedB];
+            a.beingDisplayed = false;
+          }, 50);
+        }
+      },
+    });
+    const worker = new NotificationWorker(deps);
+
+    await callPeriodicTask(worker);
+
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toBe(reloadedB);
   });
 });
