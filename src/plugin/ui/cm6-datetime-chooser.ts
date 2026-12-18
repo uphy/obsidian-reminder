@@ -183,15 +183,28 @@ export class CM6DateTimeChooserPopup {
     // a limited popup to the top: it is saved here and put back below, or
     // the list would jump back to its top on every update (hovering a
     // quick pick, focusing the time).
-    const scrollers = [
-      this.view,
-      ...Array.from(
-        this.view.querySelectorAll<HTMLElement>(".reminder-calendar > .footer"),
-      ),
-    ];
+    const lists = Array.from(
+      this.view.querySelectorAll<HTMLElement>(".reminder-calendar > .footer"),
+    );
+    const scrollers = [this.view, ...lists];
     const scrollTops = scrollers.map((el) => el.scrollTop);
+    const content = this.view.querySelector<HTMLElement>(":scope > .dtchooser");
     this.view.style.maxHeight = "";
+    if (content != null) {
+      content.style.minHeight = "";
+    }
     const { width, height } = this.view.getBoundingClientRect();
+    // Only the day's reminder list may shrink when the popup is limited.
+    // The flex rules in cm6-datetime-chooser.css let every box around it
+    // shrink too, so without a floor the calendar was squeezed under the
+    // time row once the list was gone, instead of the popup scrolling.
+    if (content != null) {
+      const listsHeight = lists.reduce(
+        (sum, el) => sum + el.getBoundingClientRect().height,
+        0,
+      );
+      content.style.minHeight = `${content.getBoundingClientRect().height - listsHeight}px`;
+    }
     const placement = placePopup({
       anchor: {
         top: coords?.top ?? editorRect.top,
