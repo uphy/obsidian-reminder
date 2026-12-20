@@ -2,11 +2,18 @@
   /* Positioned against the viewport: `position()` writes top/left from
      coordsAtPos(), which returns viewport-relative coordinates. */
   position: fixed;
+  /* Above the workspace, as Obsidian's own suggestion popups are. Without
+     it, a popup that reaches the tab bar was painted under the tab headers
+     (the active one has a z-index of its own) and the sidebar's resize
+     handle, and a click on its month header landed on the tab. */
+  z-index: var(--layer-popover);
   /* `position()` sets a max-height when the popup fits neither above nor
      below its line. The day's reminder list under the calendar then
      shrinks and scrolls (the rules below), so the calendar, the time and
      the OK button stay in view; the whole popup scrolls only when even
-     those do not fit. */
+     those do not fit. The list is the only part allowed to shrink:
+     `position()` gives the chooser a min-height of its height without the
+     list, or the calendar was squeezed under the time instead. */
   display: flex;
   flex-direction: column;
   overflow-y: auto;
