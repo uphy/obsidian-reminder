@@ -9,6 +9,7 @@ import type { ReminderFormatType } from "model/format";
 // legacy CodeMirror 5 types in 1.13, so import them directly here for
 // `isTrigger()`'s CM5-era change-detection signature below.
 import type * as CodeMirror from "codemirror";
+import { withoutLeftoverTrigger } from "./autocomplete-trigger";
 import { CM6DateTimeChooserPopup } from "./cm6-datetime-chooser";
 import { showDateTimeChooserModal } from "./date-chooser-modal";
 import {
@@ -28,6 +29,8 @@ export interface AutoCompletableEditor {
     to?: EditorPosition,
     origin?: string,
   ): void;
+
+  setCursor(pos: EditorPosition): void;
 
   /**
    * The CodeMirror 6 view backing the editor. Mirrors the same member
@@ -106,41 +109,42 @@ export class AutoComplete {
 
     result
       .then((value) => {
-        this.insert(editor, value, true);
+        this.insert(editor, value);
       })
       .catch(() => {
         /* do nothing on cancel */
       });
   }
 
-  insert(
-    editor: AutoCompletableEditor,
-    value: DateTime,
-    triggerFromCommand: boolean = false,
-  ): void {
+  insert(editor: AutoCompletableEditor, value: DateTime): void {
     const pos = editor.getCursor();
-    let line = editor.getLine(pos.line);
+    const original = editor.getLine(pos.line);
     const endPos = {
       line: pos.line,
-      ch: line.length,
+      ch: original.length,
     };
 
-    // remove trigger string
-    if (!triggerFromCommand) {
-      line = line.substring(0, pos.ch - this.trigger.value.length);
-    }
+    // A trigger typed right before the cursor is still on the line when its
+    // popup closed without a date (Escape, a click outside, or this command
+    // replacing it). The reminder takes its place, as when a date is picked
+    // in that popup, instead of being appended after it.
+    const { line, at } = withoutLeftoverTrigger(
+      original,
+      pos.ch,
+      this.trigger.value,
+    );
     // append reminder to the line
     const format = this.primaryFormat.value.format;
     try {
-      const appended = appendReminderOrConvert(
+      const insertion = appendReminderOrConvert(
         format,
         line,
         value,
-        undefined,
+        at,
         this.convertNonTaskLines.value,
         isKanbanCardEditor(editor.cm),
-      )?.insertedLine;
-      if (appended == null) {
+      );
+      if (insertion == null) {
         showReminderInsertionFailureNotice();
         console.error(
           "Cannot append reminder time to the line: line=%s, date=%s",
@@ -149,7 +153,15 @@ export class AutoComplete {
         );
         return;
       }
-      editor.replaceRange(appended, { line: pos.line, ch: 0 }, endPos);
+      editor.replaceRange(
+        insertion.insertedLine,
+        { line: pos.line, ch: 0 },
+        endPos,
+      );
+      if (at != null) {
+        // Where the typed trigger would have left it: at the end of the date.
+        editor.setCursor({ line: pos.line, ch: insertion.caretPosition });
+      }
     } catch (ex) {
       console.error(ex);
     }

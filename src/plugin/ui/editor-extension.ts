@@ -5,7 +5,7 @@ import type { DateTime } from "model/time";
 import { Platform } from "obsidian";
 import type { App } from "obsidian";
 import type { Settings } from "plugin/settings";
-import { findTypedTriggers } from "./autocomplete-trigger";
+import { findTypedTriggers, triggerEndingAt } from "./autocomplete-trigger";
 import { CM6DateTimeChooserPopup } from "./cm6-datetime-chooser";
 import { showDateTimeChooserModal } from "./date-chooser-modal";
 import {
@@ -103,27 +103,25 @@ export function buildCodeMirrorPlugin(
               try {
                 const line = doc.lineAt(toB);
 
-                // remove trigger character from the line
-                const triggerStart = line.text.lastIndexOf(trigger);
-                let triggerEnd = triggerStart + trigger.length;
-                if (
-                  trigger.startsWith("(") &&
-                  line.text.charAt(triggerEnd) === ")"
-                ) {
-                  // Obsidian complement `)` when user input `(`.
-                  // To remove the end of the brace, adjust the trigger end index.
-                  triggerEnd++;
-                }
+                // remove the trigger (and the `)` Obsidian pairs with a
+                // typed `(`) from the line
+                const typed = triggerEndingAt(
+                  line.text,
+                  toB - line.from,
+                  trigger,
+                );
                 const triggerExcludedLine =
-                  line.text.substring(0, triggerStart) +
-                  line.text.substring(triggerEnd);
+                  typed == null
+                    ? line.text
+                    : line.text.substring(0, typed.from) +
+                      line.text.substring(typed.to);
 
                 // insert/update a reminder of the line
                 const reminderInsertion = appendReminderOrConvert(
                   format,
                   triggerExcludedLine,
                   value,
-                  triggerStart,
+                  typed?.from,
                   settings.convertNonTaskLines.value,
                   isKanbanCardEditor(update.view),
                 );
