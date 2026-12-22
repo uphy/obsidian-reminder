@@ -227,6 +227,12 @@ describe("Tokens", (): void => {
       symbol: "",
       text: " task2 ",
     });
+    // The text goes in literally: `$&` or `$1` in a title must not be read
+    // as a replacement pattern.
+    expect(tokens.setTokenText("", "Pay $& $1 now", true, true)).toEqual({
+      symbol: "",
+      text: " Pay $& $1 now ",
+    });
   });
   test("setTokenText() create=true", (): void => {
     const tokens = new Tokens([{ symbol: "A", text: "text1 " }]);
