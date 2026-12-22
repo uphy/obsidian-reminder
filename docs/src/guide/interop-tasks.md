@@ -79,6 +79,8 @@ Also you can specify time:
 - [ ] Task ⏰ 2021-09-16 10:00 📅 2021-09-17
 ```
 
+A line with ⏰ but no 📅, such as `- [ ] Task ⏰ 2021-09-16` written by hand, is not treated as a reminder. To have such lines read, enable [Fall back to due, scheduled, or start date](#fall-back-to-due-scheduled-or-start-date): then ⏰ alone is enough. Reminders inserted by this plugin always get 📅 too (see [Where ⏰ is inserted](#where-⏰-is-inserted)).
+
 Unlike 📅, the ⏰ date follows your [date and time format](/guide/set-reminders.html#date-time-format) and the [Strict Date format](/setting/#strict-date-format) setting.
 
 ::: tip
