@@ -118,7 +118,12 @@ export class Tokens {
       return;
     }
 
-    token.text = token.text.replace(/^(\s*).*?(\s*)$/, `$1${text}$2`);
+    // The token's white space stays, so the text's own is dropped: setting
+    // a title `task ` to itself would otherwise give `task  `.
+    const trimmed = text.trim();
+    token.text = token.text.replace(/^(\s*).*?(\s*)$/, (_, head, tail) => {
+      return `${head}${trimmed}${tail}`;
+    });
   }
 
   private isTokenEndsWithSpace(token: Token) {

@@ -15,9 +15,11 @@ import { DateTime } from "model/time";
 import {
   findLeftoverTrigger,
   findTypedTriggers,
+  insertReminderAtCursor,
   triggerEndingAt,
   withoutLeftoverTrigger,
 } from "./autocomplete-trigger";
+import type { LineEditor } from "./autocomplete-trigger";
 
 function apply(
   initial: string,
@@ -337,5 +339,94 @@ describe("withoutLeftoverTrigger", (): void => {
     test("the same as on a line without a trigger", (): void => {
       expect(insert("- [ ] task", 10)).toBe(`- [ ] task${written}`);
     });
+
+    test("one space between the text and a trigger typed after a space", (): void => {
+      // The Tasks plugin format gave `- [ ] task  ⏰ ...` here.
+      const expected = `- [ ] task ${written.trimStart()}`;
+      expect(insert("- [ ] task (@", 13)).toBe(expected);
+      expect(insert("- [ ] task (@)", 13)).toBe(expected);
+      expect(insert("- [ ] task ", 11)).toBe(expected);
+    });
+  });
+});
+
+/**
+ * An editor holding one line. `replaceRange()` moves a cursor inside the
+ * replaced range to its start, as CodeMirror maps a position whose text was
+ * replaced: Obsidian's editor left the cursor at ch 0 after the command
+ * rewrote the line.
+ */
+class OneLineEditor implements LineEditor {
+  constructor(
+    public line: string,
+    public ch: number,
+  ) {}
+  getCursor() {
+    return { line: 0, ch: this.ch };
+  }
+  getLine(): string {
+    return this.line;
+  }
+  replaceRange(
+    replacement: string,
+    from: { line: number; ch: number },
+    to?: { line: number; ch: number },
+  ): void {
+    const end = to?.ch ?? from.ch;
+    this.line =
+      this.line.substring(0, from.ch) + replacement + this.line.substring(end);
+    if (this.ch > from.ch && this.ch <= end) {
+      this.ch = from.ch;
+    } else if (this.ch > end) {
+      this.ch += replacement.length - (end - from.ch);
+    }
+  }
+  setCursor(pos: { line: number; ch: number }): void {
+    this.ch = pos.ch;
+  }
+}
+
+describe("insertReminderAtCursor", (): void => {
+  const time = new DateTime(moment("2026-12-23"), false);
+  const format = new DefaultReminderFormat();
+  const append = (line: string, at: number | undefined) =>
+    format.appendReminder(line, time, at);
+
+  test("the cursor goes to the end of the date after a trigger at the end of the line", (): void => {
+    const editor = new OneLineEditor("- [ ] task(@)", 12);
+    insertReminderAtCursor(editor, "(@", append);
+    expect(editor.line).toBe("- [ ] task(@2026-12-23)");
+    expect(editor.ch).toBe("- [ ] task(@2026-12-23)".length);
+  });
+
+  test("the cursor goes to the end of the date it updated, not to the start of the line", (): void => {
+    // The cursor right after the `(@` of a reminder the line already has.
+    const editor = new OneLineEditor("- [ ] task (@2026-12-30)", 13);
+    insertReminderAtCursor(editor, "(@", append);
+    expect(editor.line).toBe("- [ ] task (@2026-12-23)");
+    expect(editor.ch).toBe("- [ ] task (@2026-12-23)".length);
+  });
+
+  test("the cursor goes to the end of the date appended after text that follows it", (): void => {
+    // A `(@` typed before `#tag` is left as it is (only a trigger at the end
+    // of the line is replaced), and the reminder goes to the end.
+    const editor = new OneLineEditor("- [ ] task (@#tag", 13);
+    insertReminderAtCursor(editor, "(@", append);
+    expect(editor.line).toBe("- [ ] task (@#tag(@2026-12-23)");
+    expect(editor.ch).toBe("- [ ] task (@#tag(@2026-12-23)".length);
+  });
+
+  test("the cursor goes to the end of the date on a line without a trigger", (): void => {
+    const editor = new OneLineEditor("- [ ] task", 3);
+    insertReminderAtCursor(editor, "(@", append);
+    expect(editor.line).toBe("- [ ] task(@2026-12-23)");
+    expect(editor.ch).toBe("- [ ] task(@2026-12-23)".length);
+  });
+
+  test("leaves the line and the cursor alone when no reminder can be added", (): void => {
+    const editor = new OneLineEditor("task", 2);
+    expect(insertReminderAtCursor(editor, "(@", append)).toBeNull();
+    expect(editor.line).toBe("task");
+    expect(editor.ch).toBe(2);
   });
 });

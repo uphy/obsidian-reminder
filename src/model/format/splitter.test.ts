@@ -214,6 +214,20 @@ describe("Tokens", (): void => {
       text: "text6'",
     });
   });
+  test("setTokenText() keepSpace=true with text that has its own white space", (): void => {
+    // The token's white space is kept, and the text's own is not added to
+    // it: setting a title to the text it already has, `task ` with its
+    // trailing space, used to give `task  `.
+    const tokens = new Tokens([{ symbol: "", text: " task " }]);
+    expect(tokens.setTokenText("", "task ", true, true)).toEqual({
+      symbol: "",
+      text: " task ",
+    });
+    expect(tokens.setTokenText("", "  task2", true, true)).toEqual({
+      symbol: "",
+      text: " task2 ",
+    });
+  });
   test("setTokenText() create=true", (): void => {
     const tokens = new Tokens([{ symbol: "A", text: "text1 " }]);
     tokens.setTokenText("B", "text2", true, true);
