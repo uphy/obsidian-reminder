@@ -464,6 +464,18 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
       expect(model.getDueDate()!.toString()).toBe("2099-08-30");
     });
 
+    test("custom emoji on: a line ending with a space gets one space before ⏰", (): void => {
+      const inserted = newFormat(true).appendReminder("- [ ] Task ", time);
+      expect(inserted!.insertedLine).toBe(
+        "- [ ] Task ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      );
+    });
+
+    test("custom emoji off: a line ending with a space gets one space before 📅", (): void => {
+      const inserted = newFormat(false).appendReminder("- [ ] Task ", time);
+      expect(inserted!.insertedLine).toBe("- [ ] Task 📅 2099-08-30 16:45");
+    });
+
     test("custom emoji on: an existing 📅 is left as it is", (): void => {
       const inserted = newFormat(true).appendReminder(
         "- [ ] Task 📅 2099-09-01",

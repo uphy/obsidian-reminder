@@ -1,4 +1,6 @@
 import type { ChangeSet, Text, Transaction } from "@codemirror/state";
+import type { ReminderInsertion } from "model/format/reminder-base";
+import type { AutoCompletableEditor } from "./autocomplete";
 
 /**
  * Find where the user just typed the autocomplete trigger (e.g. `(@`) in an
@@ -107,4 +109,43 @@ export function withoutLeftoverTrigger(
     line: line.substring(0, range.from) + line.substring(range.to),
     at: range.from,
   };
+}
+
+/** The part of the editor {@link insertReminderAtCursor} works with. */
+export type LineEditor = Pick<
+  AutoCompletableEditor,
+  "getCursor" | "getLine" | "replaceRange" | "setCursor"
+>;
+
+/**
+ * What "Show calendar popup" does with the date picked: rewrite the cursor's
+ * line with a reminder for it, made by `append` from the line and the
+ * position to insert at. A trigger left at the end of the line gives way to
+ * the reminder (see {@link withoutLeftoverTrigger}).
+ *
+ * Returns the insertion, or null when `append` could not add a reminder to
+ * the line, which is then left as it is.
+ */
+export function insertReminderAtCursor(
+  editor: LineEditor,
+  trigger: string,
+  append: (line: string, at: number | undefined) => ReminderInsertion | null,
+): ReminderInsertion | null {
+  const pos = editor.getCursor();
+  const original = editor.getLine(pos.line);
+  const { line, at } = withoutLeftoverTrigger(original, pos.ch, trigger);
+  const insertion = append(line, at);
+  if (insertion == null) {
+    return null;
+  }
+  editor.replaceRange(
+    insertion.insertedLine,
+    { line: pos.line, ch: 0 },
+    { line: pos.line, ch: original.length },
+  );
+  // Rewriting the whole line moves a cursor inside it to the start of the
+  // line. Put it at the end of the date instead, wherever it was: where the
+  // typed trigger's own popup leaves it, ready for a time to be typed.
+  editor.setCursor({ line: pos.line, ch: insertion.caretPosition });
+  return insertion;
 }

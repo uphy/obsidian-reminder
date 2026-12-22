@@ -9,7 +9,7 @@ import type { ReminderFormatType } from "model/format";
 // legacy CodeMirror 5 types in 1.13, so import them directly here for
 // `isTrigger()`'s CM5-era change-detection signature below.
 import type * as CodeMirror from "codemirror";
-import { withoutLeftoverTrigger } from "./autocomplete-trigger";
+import { insertReminderAtCursor } from "./autocomplete-trigger";
 import { CM6DateTimeChooserPopup } from "./cm6-datetime-chooser";
 import { showDateTimeChooserModal } from "./date-chooser-modal";
 import {
@@ -117,50 +117,28 @@ export class AutoComplete {
   }
 
   insert(editor: AutoCompletableEditor, value: DateTime): void {
-    const pos = editor.getCursor();
-    const original = editor.getLine(pos.line);
-    const endPos = {
-      line: pos.line,
-      ch: original.length,
-    };
-
-    // A trigger typed right before the cursor is still on the line when its
-    // popup closed without a date (Escape, a click outside, or this command
-    // replacing it). The reminder takes its place, as when a date is picked
-    // in that popup, instead of being appended after it.
-    const { line, at } = withoutLeftoverTrigger(
-      original,
-      pos.ch,
-      this.trigger.value,
-    );
-    // append reminder to the line
     const format = this.primaryFormat.value.format;
     try {
-      const insertion = appendReminderOrConvert(
-        format,
-        line,
-        value,
-        at,
-        this.convertNonTaskLines.value,
-        isKanbanCardEditor(editor.cm),
+      const insertion = insertReminderAtCursor(
+        editor,
+        this.trigger.value,
+        (line, at) =>
+          appendReminderOrConvert(
+            format,
+            line,
+            value,
+            at,
+            this.convertNonTaskLines.value,
+            isKanbanCardEditor(editor.cm),
+          ),
       );
       if (insertion == null) {
         showReminderInsertionFailureNotice();
         console.error(
           "Cannot append reminder time to the line: line=%s, date=%s",
-          line,
+          editor.getLine(editor.getCursor().line),
           value,
         );
-        return;
-      }
-      editor.replaceRange(
-        insertion.insertedLine,
-        { line: pos.line, ch: 0 },
-        endPos,
-      );
-      if (at != null) {
-        // Where the typed trigger would have left it: at the end of the date.
-        editor.setCursor({ line: pos.line, ch: insertion.caretPosition });
       }
     } catch (ex) {
       console.error(ex);
