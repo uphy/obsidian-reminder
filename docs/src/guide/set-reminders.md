@@ -135,7 +135,7 @@ You can move focus to time picker by <kbd>Tab</kbd> key.
 Open the command palette and search `Show calendar popup`.
 It will open the calendar popup.
 
-Unlike the inline popup shown when typing the trigger, this always opens as a dialog — this is also how the calendar popup is shown on mobile.
+On desktop, it opens inline next to the cursor, the same popup as when you type the trigger. On mobile, where typing the trigger doesn't show a popup, it opens as a dialog.
 
 No shortcut is assigned to it by default; you can assign one from `Obsidian > Settings > Hotkeys > Reminder: Show calendar popup`.
 
