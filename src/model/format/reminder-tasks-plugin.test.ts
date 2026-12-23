@@ -588,6 +588,42 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
     });
   });
 
+  describe("recurrence: the next occurrence does not take over the task's ids", (): void => {
+    test.each([
+      {
+        name: "after 📅, keeping the priority",
+        customEmoji: false,
+        line: "Task 🔁 every day 📅 2021-09-12 🔼 🆔 abc ^blk",
+        next: "Task 🔁 every day 📅 2021-09-14 🔼",
+      },
+      {
+        name: "after ⏰",
+        customEmoji: true,
+        line: "Task 🔁 every day 📅 2021-09-12 ⏰ 2021-09-12 ⛔ abc, d-e ^blk",
+        next: "Task 🔁 every day 📅 2021-09-14 ⏰ 2021-09-14",
+      },
+      {
+        name: "before the other fields and a tag",
+        customEmoji: false,
+        line: "Task 🆔 abc ⛔ def #tag 🆔 ghi 🔁 every day 📅 2021-09-12",
+        next: "Task #tag 🔁 every day 📅 2021-09-14",
+      },
+      {
+        name: "but keeps the emoji in the description",
+        customEmoji: false,
+        line: "Renew 🆔 card at 2^10 `🆔 abc` 🔁 every day 📅 2021-09-12 note",
+        next: "Renew 🆔 card at 2^10 `🆔 abc` 🔁 every day 📅 2021-09-14 note",
+      },
+    ])("$name", async ({ customEmoji, line, next }) => {
+      await testModify({
+        now: "2021-09-13",
+        customEmoji,
+        inputMarkdown: `- [ ] ${line}`,
+        expectedMarkdown: `- [ ] ${next}\n- [x] ${line} ✅ 2021-09-13`,
+      });
+    });
+  });
+
   describe("recurrence hasTimePart fix: date-only ⏰ stays date-only (both fallback modes)", (): void => {
     test("fallback on: date-only ⏰ recurring line (with 📅 present) regenerates without a fabricated 00:00", async () => {
       await testModify({

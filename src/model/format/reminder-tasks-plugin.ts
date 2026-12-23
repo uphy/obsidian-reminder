@@ -11,6 +11,16 @@ import type { TasksLikeReminderModel } from "./reminder-tasks-like";
 import { Symbol, Tokens, splitBySymbol } from "./splitter";
 import type { Token } from "./splitter";
 
+/** A block id (`^abc`), which Obsidian reads only at the end of the line. */
+const blockIdPattern = /\s+\^[a-zA-Z0-9-]+\s*$/u;
+/**
+ * The Tasks plugin's `🆔 abc` and `⛔ abc,def`. Like the Tasks plugin, only
+ * where another field, a tag or the end of the line follows: anywhere else
+ * the emoji is part of the description.
+ */
+const taskIdPattern =
+  /\s*(?:🆔|⛔)\uFE0F?\s*[\w-]+(?:\s*,\s*[\w-]+)*(?=\s*(?:$|[📅📆🗓✅❌🔁⏰⏳🛫➕🔺⏫🔼🔽⏬🏁🆔⛔])|\s+#)/gu;
+
 export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly dateFormat = "YYYY-MM-DD";
   // The Tasks plugin itself only supports a date-only due date (📅 is
@@ -491,6 +501,10 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
     return this.config.getParameter(
       ReminderFormatParameterKey.useReminderTimeFallbackForTasksPlugin,
     );
+  }
+
+  protected override removeTaskIdentity(body: string): string {
+    return body.replace(blockIdPattern, "").replace(taskIdPattern, "");
   }
 
   protected override usesSeparateReminderDate(): boolean {

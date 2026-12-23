@@ -159,7 +159,9 @@ export abstract class TasksLikeReminderFormat<
             const nextDueDate = new DateTime(moment(next), dueDate.hasTimePart);
             nextReminder.setTime(nextDueDate);
           }
-          nextReminderTodo.body = nextReminder.toMarkdown();
+          nextReminderTodo.body = this.removeTaskIdentity(
+            nextReminder.toMarkdown(),
+          );
           nextReminderTodo.setChecked(false, this.statusRegistry());
           doc.insertTodo(todo.lineIndex, nextReminderTodo);
         }
@@ -181,6 +183,14 @@ export abstract class TasksLikeReminderFormat<
       }
     }
     return true;
+  }
+
+  /**
+   * Removes from the body of a next occurrence what identifies or links the
+   * completed task, and so must not be on two lines. Nothing by default.
+   */
+  protected removeTaskIdentity(body: string): string {
+    return body;
   }
 
   /**
