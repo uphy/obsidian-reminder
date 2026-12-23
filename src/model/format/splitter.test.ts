@@ -253,6 +253,22 @@ describe("Tokens", (): void => {
     tokens.setTokenText("B", "text2", true, true);
     expect(tokens.join()).toBe("Atext1 Btext2");
   });
+  test("setTokenText() create=true at a position", (): void => {
+    const insert = (insertAt: number, last = "text2") => {
+      const tokens = new Tokens([
+        { symbol: "", text: "title" },
+        { symbol: "A", text: "text1 " },
+        { symbol: "B", text: last },
+      ]);
+      tokens.setTokenText("C", "new", true, true, false, insertAt);
+      return tokens.join();
+    };
+    // Never before the title, and no space is added at the end of the line.
+    expect(insert(0)).toBe("title Cnew Atext1 Btext2");
+    expect(insert(12)).toBe("titleAtext1 Cnew Btext2");
+    expect(insert(100)).toBe("titleAtext1 Btext2 Cnew");
+    expect(insert(100, "text2 ")).toBe("titleAtext1 Btext2 Cnew");
+  });
   test("remove()", (): void => {
     const tokens = new Tokens([
       { symbol: "A", text: "text1" },
