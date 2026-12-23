@@ -394,7 +394,19 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     const current = this.tokens.getToken(symbol, carriesDate);
     return current !== null && carriesDate(current)
       ? carriesDate
-      : (token) => unreadDate.test(token.text.trim());
+      : (token) => this.unreadDateText(symbol, token.text.trim()) !== null;
+  }
+
+  /**
+   * The date at the head of `text` that cannot be read (see `unreadDate`).
+   * Only for the dates the user picks: ✅ is stamped by Done, which must not
+   * overwrite the user's own words (`Mark ✅ today`).
+   */
+  private unreadDateText(symbol: Symbol, text: string): string | null {
+    if (!TasksPluginReminderModel.plannedDateSymbols.includes(symbol)) {
+      return null;
+    }
+    return unreadDate.exec(text)?.[0] ?? null;
   }
 
   /**
@@ -482,8 +494,8 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     if (current != null) {
       const date =
         this.leadingDate(symbol, current)?.text ??
-        unreadDate.exec(current)?.[0];
-      if (date !== undefined) {
+        this.unreadDateText(symbol, current);
+      if (date !== null) {
         const rest = current.slice(date.length).replace(unreadTime, "");
         // Without a space (`2026-12-24⏫`) the new date could not be read.
         timeStr += /^\S/.test(rest) ? ` ${rest}` : rest;

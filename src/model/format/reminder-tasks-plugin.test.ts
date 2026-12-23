@@ -1655,6 +1655,31 @@ describe("task statuses follow the registry (scenarios 2 and 3)", (): void => {
   });
 });
 
+describe("done date with ✅ in the description", (): void => {
+  test.each(["today", "9:00", "12/24", "9:00 #tag"])(
+    "Done keeps the text of `✅ %s`",
+    async (text) => {
+      const doc = new MarkdownDocument(
+        "file",
+        `- [ ] Mark ✅ ${text} 📅 2026-12-24`,
+      );
+      const sut = new TasksPluginFormat();
+      const config = new ReminderFormatConfig();
+      config.setParameterValue(
+        ReminderFormatParameterKey.now,
+        new DateTime(moment("2026-12-24 10:00"), true),
+      );
+      sut.setConfig(config);
+      const spans = sut.parse(doc);
+      expect(spans).toHaveLength(1);
+      await sut.modify(doc, spans[0]!.reminder, { checked: true });
+      expect(doc.toMarkdown()).toBe(
+        `- [x] Mark ✅ ${text} 📅 2026-12-24 ✅ 2026-12-24`,
+      );
+    },
+  );
+});
+
 describe("done date on un-check", (): void => {
   async function modifyUnchecked(inputMarkdown: string): Promise<string> {
     const doc = new MarkdownDocument("file", inputMarkdown);
