@@ -116,7 +116,7 @@ export class Reminder {
   }
 
   /**
-   * Identifies the reminder for mute flags and open notifications.
+   * Identifies the reminder for mute flags.
    *
    * The line form must not change: mute flags saved by earlier versions are
    * matched by it. A note reminder leaves the title out, so that editing the
@@ -132,6 +132,20 @@ export class Reminder {
       ].join(KEY_SEPARATOR);
     }
     return this.file + this.title + this.time.toString();
+  }
+
+  /**
+   * Identifies the reminder for the notifications on screen: `key()`, but
+   * with the white space in a line reminder's title collapsed.
+   * `Reminders.replaceFile()` keeps a reminder muted when only that spacing
+   * changed, so its notification has to stay open as well: once closed, it
+   * would never be shown again.
+   */
+  notificationKey(): string {
+    if (this.origin.kind === "note") {
+      return this.key();
+    }
+    return this.file + comparableTitle(this.title) + this.time.toString();
   }
 
   /**

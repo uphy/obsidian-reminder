@@ -59,7 +59,7 @@ export class SystemNotifier {
       // guard for the type system.
       return;
     }
-    const key = reminder.key();
+    const key = reminder.notificationKey();
     // Replace rather than stack a second notification for the same reminder
     // (e.g. it expires again before the previous notification was
     // dismissed), mirroring how the toast manager replaces existing toasts

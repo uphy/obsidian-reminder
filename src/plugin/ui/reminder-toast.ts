@@ -22,7 +22,7 @@ export class ReminderToastManager {
   > = new Map();
 
   show(reminder: Reminder, laters: Array<Later>, actions: ReminderActions) {
-    const key = reminder.key();
+    const key = reminder.notificationKey();
     // Replace rather than stack a second toast for the same reminder (e.g.
     // it expires again before the first toast was dismissed).
     this.remove(key);
