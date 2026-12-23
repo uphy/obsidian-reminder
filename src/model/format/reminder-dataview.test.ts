@@ -368,6 +368,27 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test.each([
+      ["across midnight", "2026-12-23T23:00"],
+      ["days behind", "2026-12-01T23:00"],
+    ])(
+      "recurrence: a rule that repeats within a day puts scheduled hours before the reminder (%s)",
+      async (_name, scheduled) => {
+        await util.testModify({
+          inputMarkdown: `- [ ] Task [repeat:: every 2 hours] [scheduled:: ${scheduled}] [reminder:: 2026-12-24T01:00]`,
+          edit: { checked: true },
+          expectedMarkdown: `- [ ] Task [repeat:: every 2 hours] [scheduled:: 2026-12-24T01:00] [reminder:: 2026-12-24T03:00]
+- [x] Task [repeat:: every 2 hours] [scheduled:: ${scheduled}] [reminder:: 2026-12-24T01:00] [completion:: 2026-12-24]`,
+          configFunc: (config) => {
+            config.setParameterValue(
+              ReminderFormatParameterKey.now,
+              new DateTime(moment("2026-12-24 01:05"), true),
+            );
+          },
+        });
+      },
+    );
+
     test("recurrence: a rule with a weekday and an hour keeps scheduled on the weekday", async () => {
       await util.testModify({
         inputMarkdown:

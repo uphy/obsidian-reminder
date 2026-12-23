@@ -61,6 +61,11 @@ function daysBetween(from: Moment, to: Moment): number {
   return utcDay(to).diff(utcDay(from), "days");
 }
 
+/** Full 24-hour days of wall-clock time from `from` to `to`. */
+function wholeDaysBetween(from: Moment, to: Moment): number {
+  return to.clone().utc(true).diff(from.clone().utc(true), "days");
+}
+
 /** `date` moved by the wall-clock time between `from` and `to`. */
 function shiftByWallClock(date: Moment, from: Moment, to: Moment): Moment {
   // In UTC, so that a clock change between the two doesn't alter the gap.
@@ -217,19 +222,24 @@ export abstract class TasksLikeReminderFormat<
       return null;
     }
     const offsetDays = daysBetween(reference.moment(), moment(next));
-    // An overtaken scheduled/start date catches up with the reminder.
+    const movesByHours = (date: DateTime): boolean =>
+      rule === "subDaily" && reference.hasTimePart && date.hasTimePart;
+    // An overtaken scheduled/start date catches up with the reminder. One that
+    // moves by hours is not behind just because midnight lies between them.
     const lagDays =
       overtaken && time != null && plannedDate != null
-        ? daysBetween(plannedDate.moment(), time.moment())
+        ? (movesByHours(plannedDate) ? wholeDaysBetween : daysBetween)(
+            plannedDate.moment(),
+            time.moment(),
+          )
         : 0;
     const advance = (date: DateTime, extraDays = 0): DateTime => {
       if (date === reference) {
         return new DateTime(moment(next), date.hasTimePart);
       }
-      const moved =
-        rule === "subDaily" && reference.hasTimePart && date.hasTimePart
-          ? shiftByWallClock(date.moment(), reference.moment(), moment(next))
-          : date.moment().clone().add(offsetDays, "days");
+      const moved = movesByHours(date)
+        ? shiftByWallClock(date.moment(), reference.moment(), moment(next))
+        : date.moment().clone().add(offsetDays, "days");
       return new DateTime(moved.add(extraDays, "days"), date.hasTimePart);
     };
 
