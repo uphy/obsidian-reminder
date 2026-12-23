@@ -72,6 +72,16 @@ type KanbanSplitResult = {
   span?: { start: number; end: number };
 };
 
+/**
+ * Remove `[start, end)` from `text`, along with one of the two spaces that
+ * would otherwise meet there (`task @{2021-09-12} #tag`).
+ */
+function cut(text: string, start: number, end: number): string {
+  const before = text.slice(0, start);
+  const after = text.slice(end);
+  return before + (/\s$/.test(before) ? after.replace(/^\s/, "") : after);
+}
+
 export class KanbanDateTimeFormat {
   static instance: KanbanDateTimeFormat = new KanbanDateTimeFormat(
     kanbanSetting,
@@ -133,12 +143,12 @@ export class KanbanDateTimeFormat {
     const dateEnd = dateStart + dateMatch[0].length;
     // Range of the matched date/time text in `originalText` coordinates.
     let span = { start: dateStart, end: dateEnd };
+    const removed = [span];
 
     const timeRegExp = this.timeRegExp;
     const timeMatch = timeRegExp.exec(text);
     if (timeMatch) {
       time = timeMatch.groups!["time"]!;
-      text = text.replace(timeRegExp, "");
       // The time regex ran on the text with the date match removed, so map
       // its index back to `originalText` coordinates: if it points at or
       // after where the date started, the removed date segment was before
@@ -152,8 +162,13 @@ export class KanbanDateTimeFormat {
         start: Math.min(dateStart, timeStart),
         end: Math.max(dateEnd, timeEnd),
       };
+      removed.push({ start: timeStart, end: timeEnd });
     }
-    const title = text.trim();
+    // Last range first, so that the earlier one keeps its position.
+    const title = removed
+      .sort((a, b) => b.start - a.start)
+      .reduce((rest, { start, end }) => cut(rest, start, end), originalText)
+      .trim();
 
     if (time) {
       // Kanban's time picker can emit either 24-hour times (`HH:mm`) or

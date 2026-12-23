@@ -5,6 +5,7 @@ import { DateTime } from "model/time";
 import { moment } from "model/moment";
 import {
   KanbanDateTimeFormat,
+  KanbanReminderFormat,
   KanbanReminderModel,
 } from "./reminder-kanban-plugin";
 
@@ -69,6 +70,25 @@ describe("KanbanDateTimeFormat", (): void => {
       expect(res.title).toBe("a b c @@{invalid}");
       expect(res.time).toBe(undefined);
     }
+  });
+  test("split - removing the date leaves one space where it was", (): void => {
+    const sut = new KanbanDateTimeFormat({
+      dateTrigger: "@",
+      dateFormat: "YYYY-MM-DD",
+      timeTrigger: "@@",
+      timeFormat: "HH:mm",
+      linkDateToDailyNote: false,
+    });
+    const title = (text: string) => sut.split(text).title;
+    expect(title("task @{2021-09-12} #tag")).toBe("task #tag");
+    expect(title("task @{2021-09-12} @@{08:06} #tag")).toBe("task #tag");
+    expect(title("task @{2021-09-12} and @@{08:06} #tag")).toBe(
+      "task and #tag",
+    );
+    expect(title("@{2021-09-12} task")).toBe("task");
+    // Only the gap the date leaves is closed.
+    expect(title("a  b @{2021-09-12} c  d")).toBe("a  b c  d");
+    expect(title("task@{2021-09-12} #tag")).toBe("task #tag");
   });
   test("split - time part is always parsed strictly regardless of strictDateFormat (#108)", (): void => {
     // The Kanban plugin's time picker can emit 12-hour times (`2:30 PM`)
@@ -247,6 +267,13 @@ describe("KanbanDateTimeFormat", (): void => {
 });
 
 describe("KanbanReminderFormat", (): void => {
+  test("appendReminder() - updating a reminder before a tag leaves one space", (): void => {
+    const inserted = new KanbanReminderFormat().appendReminder(
+      "- [ ] task @{2021-09-08} @@{12:15} #tag",
+      new DateTime(moment("2021-09-10"), false),
+    );
+    expect(inserted!.insertedLine).toBe("- [ ] task #tag @{2021-09-10}");
+  });
   test("parse()", (): void => {
     const parsed = KanbanReminderModel.parse("task1 @{2021-09-08}");
     expect(parsed!.time.toString()).toBe("2021-09-08");

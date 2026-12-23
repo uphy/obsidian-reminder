@@ -66,46 +66,37 @@ export class Tokens {
         token.text = " " + token.text;
       }
 
-      if (this.tokens.length > 0) {
-        const lastToken = this.tokens[this.tokens.length - 1]!;
-        if (!this.isTokenEndsWithSpace(lastToken)) {
-          // last token doesn't end with space.  Append space to last token.
-          lastToken.text += " ";
-        }
+      const index =
+        insertAt == null ? this.tokens.length : this.insertionIndex(insertAt);
+      const previous = this.tokens[index - 1];
+      if (previous != null && !this.isTokenEndsWithSpace(previous)) {
+        previous.text += " ";
       }
-      if (insertAt == null) {
-        this.tokens.push(token);
-      } else {
-        let index = 0;
-        let insertTokenIndex = -1;
-        let tokenIndex = 0;
-        for (const t of this.tokens) {
-          // first token is the title of the reminder.
-          // we shouldn't insert before the title.
-          const end = index + t.symbol.length + t.text.length;
-          if (tokenIndex > 0) {
-            if (end > insertAt) {
-              insertTokenIndex = tokenIndex;
-              break;
-            }
-          }
-          index = end;
-          tokenIndex++;
-        }
-        if (insertTokenIndex == -1) {
-          this.tokens.push(token);
-        } else {
-          this.tokens.splice(insertTokenIndex, 0, token);
-          if (insertTokenIndex < this.tokens.length - 1) {
-            token.text = token.text + " ";
-          }
-        }
+      if (index < this.tokens.length) {
+        token.text += " ";
       }
+      this.tokens.splice(index, 0, token);
       return token;
     }
 
     this.replaceTokenText(token, text, keepSpace);
     return token;
+  }
+
+  /**
+   * Index of the token at string index `insertAt`, or the end of the tokens
+   * when there is none. Never 0: the first token is the title of the
+   * reminder, and nothing goes before it.
+   */
+  private insertionIndex(insertAt: number): number {
+    let end = 0;
+    for (const [index, token] of this.tokens.entries()) {
+      end += token.symbol.length + token.text.length;
+      if (index > 0 && end > insertAt) {
+        return index;
+      }
+    }
+    return this.tokens.length;
   }
 
   public length() {

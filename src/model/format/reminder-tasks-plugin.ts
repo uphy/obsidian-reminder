@@ -179,10 +179,6 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     return this.tokens.join();
   }
 
-  setTitle(description: string) {
-    this.tokens.setTokenText("", description, true, true);
-  }
-
   getDoneDate(): DateTime | null {
     return this.getDate(TasksPluginReminderModel.symbolDoneDate);
   }
@@ -481,7 +477,6 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
       // `📅 YYYY-MM-DD HH:mm` (nor anything after it on the line).
       parsed.setDueDate(time.clone(false));
     }
-    parsed.setTitle(title);
     return parsed;
   }
 }

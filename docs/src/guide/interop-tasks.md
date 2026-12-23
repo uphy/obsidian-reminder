@@ -87,14 +87,6 @@ Unlike 📅, the ⏰ date follows your [date and time format](/guide/set-reminde
 You can change date/time format. See [Date Time Format](/guide/set-reminders.html#date-time-format).
 :::
 
-::: warning
-You can't insert any characters other than date/time between ⏰ and 📅.
-
-- (OK) `- [ ] Task ⏰ 2021-09-16 📅 2021-09-17`
-- (NG) `- [ ] Task ⏰ 2021-09-16 #Tag 📅 2021-09-17`
-
-:::
-
 ### Where ⏰ is inserted
 
 When you add a reminder to a task that has no ⏰ yet (for example by picking
@@ -119,6 +111,13 @@ Picking 2021-09-16 10:00 for `- [ ] Task` gives:
 
 ```markdown
 - [ ] Task ⏰ 2021-09-16 10:00 📅 2021-09-16
+```
+
+A ⏰ without 📅 is updated in place, and 📅 goes at the end of the line. Picking
+the same time for `- [ ] Task ⏰ 2021-09-10 #tag` gives:
+
+```markdown
+- [ ] Task ⏰ 2021-09-16 10:00 #tag 📅 2021-09-16
 ```
 
 The time stays on ⏰, because the Tasks Plugin can't read a time after 📅.

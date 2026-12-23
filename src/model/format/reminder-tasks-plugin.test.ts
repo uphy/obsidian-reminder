@@ -75,19 +75,6 @@ describe("TasksPluginReminderLine", (): void => {
     parsed.setDueDate(new DateTime(moment("2026-09-01"), false));
     expect(parsed.toMarkdown()).toBe("Task 📅 2026-09-01 #mytag ` done");
   });
-  test("setTitle()", (): void => {
-    const parsed = TasksPluginReminderModel.parse(
-      "this is a title 🔁 every hour 📅 2021-09-08 ✅ 2021-08-31",
-    );
-    parsed.setTitle("ABC");
-    expect(parsed.getTitle()).toBe("ABC");
-    expect(parsed.toMarkdown()).toBe(
-      "ABC 🔁 every hour 📅 2021-09-08 ✅ 2021-08-31",
-    );
-    const span = parsed.computeSpan();
-    expect(span.start).toBe(18);
-    expect(span.end).toBe(31);
-  });
   test("setTime() - date", (): void => {
     const parsed = TasksPluginReminderModel.parse(
       "this is a title 🔁 every hour 📅 2021-09-08 ✅ 2021-08-31",
@@ -474,6 +461,65 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
     test("custom emoji off: a line ending with a space gets one space before 📅", (): void => {
       const inserted = newFormat(false).appendReminder("- [ ] Task ", time);
       expect(inserted!.insertedLine).toBe("- [ ] Task 📅 2099-08-30 16:45");
+    });
+
+    test.each([
+      {
+        name: "a line with ⏰ but no 📅 gets the new date in place, and 📅",
+        customEmoji: true,
+        line: "Task ⏰ 2099-08-01",
+        expected: "Task ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      },
+      {
+        name: "a line with ⏰ and a tag keeps one of each",
+        customEmoji: true,
+        line: "Task ⏰ 2099-08-01 09:00 #tag",
+        expected: "Task ⏰ 2099-08-30 16:45 #tag 📅 2099-08-30",
+      },
+      {
+        name: "custom emoji off: ⏰ is not the reminder, so it stays",
+        customEmoji: false,
+        line: "Task ⏰ 2099-08-01 #tag",
+        expected: "Task ⏰ 2099-08-01 #tag 📅 2099-08-30 16:45",
+      },
+      {
+        name: "a line with only ⏳ keeps one ⏳ and one tag",
+        customEmoji: true,
+        line: "Task ⏳ 2099-08-01 #tag",
+        expected: "Task ⏰ 2099-08-30 16:45 ⏳ 2099-08-01 #tag 📅 2099-08-30",
+      },
+      {
+        name: "a line whose last field is 🔁 gets no space at its end",
+        customEmoji: true,
+        line: "Task 📅 2099-08-31 🔁 every week",
+        expected: "Task ⏰ 2099-08-30 16:45 📅 2099-08-31 🔁 every week",
+      },
+      {
+        name: "a line without a space before 📅 gets one before ⏰",
+        customEmoji: true,
+        line: "Task📅 2099-08-31",
+        expected: "Task ⏰ 2099-08-30 16:45 📅 2099-08-31",
+      },
+      {
+        name: "an empty task gets no space at its end",
+        customEmoji: true,
+        line: "",
+        expected: "⏰ 2099-08-30 16:45 📅 2099-08-30",
+      },
+    ])("$name", ({ customEmoji, line, expected }): void => {
+      const inserted = newFormat(customEmoji).appendReminder(
+        `- [ ] ${line}`,
+        time,
+      )!;
+      expect(inserted.insertedLine).toBe(`- [ ] ${expected}`);
+      // The caret goes right after the reminder's own date.
+      expect(inserted.insertedLine.slice(0, inserted.caretPosition)).toMatch(
+        /2099-08-30 16:45 ?$/,
+      );
+      const written = parseLine(inserted.insertedLine, { customEmoji });
+      expect(written.map((s) => s.reminder.time.toString())).toEqual([
+        "2099-08-30 16:45",
+      ]);
     });
 
     test("custom emoji on: an existing 📅 is left as it is", (): void => {
@@ -990,7 +1036,7 @@ describe("task statuses follow the registry (scenarios 2 and 3)", (): void => {
       inputMarkdown: "- [w] chores 🔁 every day ⏳ 2026-08-17",
       // The ⏰/⏳ handling is the plugin's existing custom-emoji recurrence
       // semantics; this test pins only the status symbols: [ ] next, [v] done.
-      expectedMarkdown: `- [ ] chores ⏰ 2026-08-19 🔁 every day ⏳ 2026-08-17 
+      expectedMarkdown: `- [ ] chores ⏰ 2026-08-19 🔁 every day ⏳ 2026-08-17
 - [v] chores 🔁 every day ⏳ 2026-08-17 ✅ 2026-08-18`,
     });
   });
