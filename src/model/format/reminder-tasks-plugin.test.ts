@@ -369,6 +369,14 @@ describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void =>
       next: "Task ⏰ 2026-12-24 00:00 ⏳ 2026-12-24 🔁 every 2 hours",
     },
     {
+      name: "a rule with a time of day counts from ⏰, not from the start of the ⏳ day",
+      now: "2026-12-23 09:05",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-23 🔁 every day at 9",
+      next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day at 9",
+    },
+    {
       name: "a ⏳ with no date of its own is left alone",
       now: "2026-12-23 10:00",
       customEmoji: false,

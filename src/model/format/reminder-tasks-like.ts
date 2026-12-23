@@ -1,7 +1,7 @@
 import type { MarkdownDocument, Todo } from "model/format/markdown";
 import { DateTime } from "model/time";
 import { moment } from "model/moment";
-import { isSubDailyRecurrence, nextOccurrence } from "./recurrence";
+import { involvesTimeOfDay, nextOccurrence } from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
@@ -130,7 +130,7 @@ export abstract class TasksLikeReminderFormat<
    * by the same number of days, so the gaps between them stay as they were.
    * The reminder date, which the Tasks plugin doesn't know, moves along too,
    * and is the reference when the line has none of the three, or has no due
-   * date and a rule that repeats within a day.
+   * date and a rule that involves a time of day.
    */
   private nextReminder(
     parsed: M,
@@ -145,11 +145,12 @@ export abstract class TasksLikeReminderFormat<
     const scheduledDate = parsed.getScheduledDate();
     const startDate = parsed.getStartDate();
 
-    // `every 2 hours` needs a time of day to count from, which ⏳ and 🛫
-    // don't have.
+    // `every 2 hours` and `every day at 9` need a time of day to count from,
+    // which ⏳ and 🛫 don't have. Counted from midnight, the next `at 9` would
+    // be the occurrence that was just completed.
     const reference =
       dueDate ??
-      (isSubDailyRecurrence(recurrence)
+      (involvesTimeOfDay(recurrence)
         ? time
         : (scheduledDate ?? startDate ?? time));
     if (reference == null) {

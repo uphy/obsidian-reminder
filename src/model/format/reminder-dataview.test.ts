@@ -336,6 +336,22 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test("recurrence: a rule with a time of day counts from the reminder, not from scheduled", async () => {
+      await util.testModify({
+        inputMarkdown:
+          "- [ ] Task [repeat:: every day at 9] [reminder:: 2025-05-18T09:00] [scheduled:: 2025-05-18]",
+        edit: { checked: true },
+        expectedMarkdown: `- [ ] Task [repeat:: every day at 9] [reminder:: 2025-05-19T09:00] [scheduled:: 2025-05-19]
+- [x] Task [repeat:: every day at 9] [reminder:: 2025-05-18T09:00] [scheduled:: 2025-05-18] [completion:: 2025-05-18]`,
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.now,
+            new DateTime(moment("2025-05-18 09:05"), true),
+          );
+        },
+      });
+    });
+
     test("recurrence: a reminder field configured as `scheduled` advances once", async () => {
       await util.testModify({
         inputMarkdown:
