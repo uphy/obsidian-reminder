@@ -523,6 +523,12 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
         expected: "Task ⏰ 2099-08-30 16:45 🔼 🆔 abc ^blk 📅 2099-08-30",
       },
       {
+        name: "a line that starts with 📅 gets no space before ⏰",
+        customEmoji: true,
+        line: "📅 2099-08-31",
+        expected: "⏰ 2099-08-30 16:45 📅 2099-08-31",
+      },
+      {
         name: "an empty task gets no space at its end",
         customEmoji: true,
         line: "",

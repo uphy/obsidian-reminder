@@ -82,7 +82,13 @@ export class Tokens {
       const index =
         insertAt == null ? this.tokens.length : this.insertionIndex(insertAt);
       const previous = this.tokens[index - 1];
-      if (previous != null && !this.isTokenEndsWithSpace(previous)) {
+      // The title is empty when the line starts with a symbol: there is
+      // nothing to separate from then.
+      if (
+        previous != null &&
+        previous.symbol + previous.text !== "" &&
+        !this.isTokenEndsWithSpace(previous)
+      ) {
         previous.text += " ";
       }
       if (index < this.tokens.length) {
