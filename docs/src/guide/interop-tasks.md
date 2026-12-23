@@ -54,7 +54,7 @@ The next occurrence keeps the original weekday or day of the month from the due 
 - [x] Task 🔁 every week 🛫 2021-09-13 ⏳ 2021-09-15 📅 2021-09-16 ✅ 2021-09-16
 ```
 
-A rule that repeats within a day or names a time, such as `every 2 hours` or `every day at 9`, is counted from the `⏰` time when there is no due date.
+When there is no due date, a rule that repeats within a day, such as `every 2 hours`, is counted from the `⏰` time. A rule that names a time, such as `every day at 9`, is counted from the `⏰` time only when `⏰` is on the same day as the scheduled date (or the start date, if there is no scheduled date), or when the line has neither.
 
 Append `when done` to the rule (e.g. `🔁 every week when done`) to compute the next occurrence from the completion date instead.
 

@@ -352,6 +352,22 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test("recurrence: a rule with a weekday and an hour keeps scheduled on the weekday", async () => {
+      await util.testModify({
+        inputMarkdown:
+          "- [ ] Task [repeat:: every week on Monday at 9] [reminder:: 2026-12-18T09:00] [scheduled:: 2026-12-21]",
+        edit: { checked: true },
+        expectedMarkdown: `- [ ] Task [repeat:: every week on Monday at 9] [reminder:: 2026-12-25T09:00] [scheduled:: 2026-12-28]
+- [x] Task [repeat:: every week on Monday at 9] [reminder:: 2026-12-18T09:00] [scheduled:: 2026-12-21] [completion:: 2026-12-23]`,
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.now,
+            new DateTime(moment("2026-12-23 10:00"), true),
+          );
+        },
+      });
+    });
+
     test("recurrence: a reminder field configured as `scheduled` advances once", async () => {
       await util.testModify({
         inputMarkdown:

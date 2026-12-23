@@ -1,7 +1,7 @@
 import type { MarkdownDocument, Todo } from "model/format/markdown";
 import { DateTime } from "model/time";
 import { moment } from "model/moment";
-import { involvesTimeOfDay, nextOccurrence } from "./recurrence";
+import { nextOccurrence, timeOfDayRule } from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
@@ -129,8 +129,9 @@ export abstract class TasksLikeReminderFormat<
    * applied to (due, else scheduled, else start), and every other date moves
    * by the same number of days, so the gaps between them stay as they were.
    * The reminder date, which the Tasks plugin doesn't know, moves along too,
-   * and is the reference when the line has none of the three, or has no due
-   * date and a rule that involves a time of day.
+   * and is the reference when the line has none of the three. Without a due
+   * date it is also the reference for a rule that repeats within a day, and
+   * for a rule that names an hour when it is on the scheduled/start day.
    */
   private nextReminder(
     parsed: M,
@@ -145,20 +146,30 @@ export abstract class TasksLikeReminderFormat<
     const scheduledDate = parsed.getScheduledDate();
     const startDate = parsed.getStartDate();
 
-    // `every 2 hours` and `every day at 9` need a time of day to count from,
-    // which ⏳ and 🛫 don't have. Counted from midnight, the next `at 9` would
-    // be the occurrence that was just completed.
-    const reference =
-      dueDate ??
-      (involvesTimeOfDay(recurrence)
-        ? time
-        : (scheduledDate ?? startDate ?? time));
+    // `every 2 hours` needs a time of day to count from, which ⏳ and 🛫 don't
+    // have. `at 9` takes it from ⏰ only on the same day: counted from another
+    // day, ⏳ would move off the weekday the rule names.
+    const rule = timeOfDayRule(recurrence);
+    const plannedDate = scheduledDate ?? startDate;
+    const countsFromTime =
+      plannedDate == null ||
+      rule === "subDaily" ||
+      (rule === "hour" &&
+        time != null &&
+        time.moment().isSame(plannedDate.moment(), "day"));
+    const reference = dueDate ?? (countsFromTime ? time : plannedDate);
     if (reference == null) {
       return null;
     }
+    // Counted from the midnight of a date without a time, the next `at 9`
+    // would be on the day that was just completed.
+    const countFrom =
+      rule === "hour" && !reference.hasTimePart
+        ? reference.moment().clone().endOf("day")
+        : reference.moment();
     const next: Date | undefined = nextOccurrence(
       recurrence,
-      reference.moment(),
+      countFrom,
       this.config.getParameter(ReminderFormatParameterKey.now),
     );
     if (next == null) {

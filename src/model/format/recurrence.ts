@@ -32,16 +32,19 @@ function isSubDailyFrequency(freq: Frequency | undefined): boolean {
 }
 
 /**
- * Whether the time of day matters to `recurrence`: it repeats within a day
- * (`every 2 hours`) or names a time (`every day at 9`).
+ * How the time of day matters to `recurrence`: it repeats within a day
+ * (`every 2 hours`), names an hour (`every day at 9`), or neither (null).
  */
-export function involvesTimeOfDay(recurrence: string): boolean {
+export function timeOfDayRule(recurrence: string): "subDaily" | "hour" | null {
   const cleaned = recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
   try {
     const options = RRule.parseText(cleaned);
-    return isSubDailyFrequency(options?.freq) || options?.byhour != null;
+    if (isSubDailyFrequency(options?.freq)) {
+      return "subDaily";
+    }
+    return options?.byhour != null ? "hour" : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
