@@ -5,7 +5,7 @@ import {
   ReminderFormatConfig,
   ReminderFormatParameterKey,
 } from "model/format/reminder-base";
-import { Reminder } from "model/reminder";
+import type { Reminder } from "model/reminder";
 import { DateTime } from "model/time";
 
 const FILE = "file.md";
@@ -118,28 +118,6 @@ describe("Content#updateReminder()", (): void => {
     const result = await update(text, shown.get("a")!, { checked: true });
 
     expect(result).toEqual({ written: "missing", text });
-  });
-
-  test("finds the line of a reminder whose stored title has other spacing", async (): Promise<void> => {
-    // Stored by a version that left the date's gap in the Kanban title.
-    const stored = Reminder.ofLine(
-      FILE,
-      "task   #tag",
-      DateTime.parse("2026-01-01 10:00"),
-      0,
-      false,
-    );
-
-    const result = await update(
-      lines("- [ ] task #tag (@2026-01-01 10:00)"),
-      stored,
-      { checked: true },
-    );
-
-    expect(result).toEqual({
-      written: "written",
-      text: lines("- [x] task #tag (@2026-01-01 10:00)"),
-    });
   });
 
   test("writes nothing when the task now holds another time", async (): Promise<void> => {

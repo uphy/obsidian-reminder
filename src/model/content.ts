@@ -16,15 +16,6 @@ export type ReminderTodoEdit = ReminderEdit & {
  */
 export type ReminderUpdateResult = "written" | "missing" | "refused";
 
-/**
- * `title` with its runs of white space collapsed. A reminder restored from
- * data.json keeps the title an earlier version read, which may space the gap
- * its date left differently (`task  #tag` for `task @{2021-09-12} #tag`).
- */
-function comparableTitle(title: string): string {
-  return title.replace(/\s+/g, " ").trim();
-}
-
 export class Content {
   private doc: MarkdownDocument;
 
@@ -91,23 +82,22 @@ export class Content {
 
   /**
    * Finds the reminder in the current text that stands for `reminder`: same
-   * title (up to white space), `expectedTime`, same done state. The one on
-   * `reminder`'s row wins; otherwise the nearest one, as the line has most
-   * likely moved by a few rows.
+   * title, `expectedTime`, same done state. The one on `reminder`'s row wins;
+   * otherwise the nearest one, as the line has most likely moved by a few
+   * rows.
    */
   private locate(reminder: Reminder, expectedTime: DateTime): Reminder | null {
     const row = reminder.row();
     if (row === undefined) {
       return null;
     }
-    const title = comparableTitle(reminder.title);
     let found: Reminder | null = null;
     let foundDistance = Infinity;
     for (const candidate of this.getReminders(false)) {
       const candidateRow = candidate.row();
       if (
         candidateRow === undefined ||
-        comparableTitle(candidate.title) !== title ||
+        candidate.title !== reminder.title ||
         candidate.done !== reminder.done ||
         !candidate.time.equals(expectedTime)
       ) {
