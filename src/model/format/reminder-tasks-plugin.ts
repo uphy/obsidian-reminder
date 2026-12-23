@@ -34,6 +34,12 @@ const idFieldPattern = new RegExp(
   "gu",
 );
 
+/**
+ * A time after a date that was not read as part of it (`2021-09-08 9:00`, or
+ * the PM of `2021-09-08 10:00 PM`). It belongs to the date being replaced.
+ */
+const unreadTime = /^(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?(?:\s*[ap]m)?(?=\s|$)/i;
+
 export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly dateFormat = "YYYY-MM-DD";
   // The Tasks plugin itself only supports a date-only due date (📅 is
@@ -438,7 +444,7 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     if (current != null) {
       const head = this.leadingDate(symbol, current);
       if (head !== null) {
-        timeStr += current.slice(head.text.length);
+        timeStr += current.slice(head.text.length).replace(unreadTime, "");
       }
     }
     this.tokens.setTokenText(

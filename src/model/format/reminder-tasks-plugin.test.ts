@@ -88,6 +88,16 @@ describe("TasksPluginReminderLine", (): void => {
       "Task ⏰ 2021-10-07 10:00 ⏫ 🛫 2021-10-05 ➕ 2021-09-01 ⏳ 2021-10-06 🔽 📅 2021-10-08 ^block",
     );
   });
+  test.each([
+    ["Task 📅 2021-09-08 9:00 ⏫", "Task 📅 2021-10-08 15:00 ⏫"],
+    ["Task 📅 2021-09-08 10:00 PM", "Task 📅 2021-10-08 15:00"],
+    ["Task 📅 2021-09-08 9:00pm ⏫", "Task 📅 2021-10-08 15:00 ⏫"],
+    ["Task 📅 2021-09-08 10 apples", "Task 📅 2021-10-08 15:00 10 apples"],
+  ])("a time that was not read goes with its date: %s", (line, expected) => {
+    const parsed = TasksPluginReminderModel.parse(line);
+    parsed.setTime(new DateTime(moment("2021-10-08 15:00"), true));
+    expect(parsed.toMarkdown()).toBe(expected);
+  });
   test("setTime() - date", (): void => {
     const parsed = TasksPluginReminderModel.parse(
       "this is a title 🔁 every hour 📅 2021-09-08 ✅ 2021-08-31",
