@@ -1,7 +1,7 @@
 import type { MarkdownDocument, Todo } from "model/format/markdown";
 import { DateTime } from "model/time";
 import { moment } from "model/moment";
-import { nextOccurrence } from "./recurrence";
+import { isSubDailyRecurrence, nextOccurrence } from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
@@ -55,6 +55,10 @@ export function removeGlobalFilter(text: string, globalFilter: string): string {
 export interface TasksLikeReminderModel extends ReminderModel {
   getDueDate(): DateTime | null;
   setDueDate(time: DateTime): void;
+  getScheduledDate(): DateTime | null;
+  setScheduledDate(time: DateTime): void;
+  getStartDate(): DateTime | null;
+  setStartDate(time: DateTime): void;
   getRecurrence(): string | null;
   setDoneDate(time: DateTime | string | undefined): void;
   clone(): TasksLikeReminderModel;
@@ -90,74 +94,9 @@ export abstract class TasksLikeReminderFormat<
         const recurrence = parsed.getRecurrence();
         if (recurrence !== null) {
           const nextReminderTodo = todo.clone()!;
-          const nextReminder = parsed.clone();
-          const dueDate = parsed.getDueDate();
-
-          const now = this.config.getParameter(ReminderFormatParameterKey.now);
-          if (this.usesSeparateReminderDate(parsed)) {
-            const time = parsed.getTime();
-            if (time == null) {
-              return false;
-            }
-            // `dueDate` may legitimately be absent here (an ⏰-only, or
-            // ⏳-only/🛫-only via fallback, line with no 📅): in that case
-            // `time` is the reference date. When `dueDate` is present,
-            // advance `dueDate` once as the reference date and shift `time`
-            // by the same day offset so the two dates keep their relative
-            // offset when completed late or with `when done`.
-            if (dueDate != null) {
-              const nextDueDate: Date | undefined = nextOccurrence(
-                recurrence,
-                dueDate.moment(),
-                now,
-              );
-              if (nextDueDate == null) {
-                return false;
-              }
-              const nextDueMoment = moment(nextDueDate);
-              const offsetDays = nextDueMoment
-                .clone()
-                .startOf("day")
-                .diff(dueDate.moment().clone().startOf("day"), "days");
-              const nextTimeMoment = time
-                .moment()
-                .clone()
-                .add(offsetDays, "days");
-              nextReminder.setTime(
-                new DateTime(nextTimeMoment, time.hasTimePart),
-              );
-              nextReminder.setDueDate(
-                new DateTime(nextDueMoment, dueDate.hasTimePart),
-              );
-            } else {
-              const nextTime: Date | undefined = nextOccurrence(
-                recurrence,
-                time.moment(),
-                now,
-              );
-              if (nextTime == null) {
-                return false;
-              }
-              nextReminder.setTime(
-                new DateTime(moment(nextTime), time.hasTimePart),
-              );
-            }
-          } else {
-            // The due date is the only source of the recurrence date in
-            // this branch, so it must be present.
-            if (dueDate == null) {
-              return false;
-            }
-            const next: Date | undefined = nextOccurrence(
-              recurrence,
-              dueDate.moment(),
-              now,
-            );
-            if (next == null) {
-              return false;
-            }
-            const nextDueDate = new DateTime(moment(next), dueDate.hasTimePart);
-            nextReminder.setTime(nextDueDate);
+          const nextReminder = this.nextReminder(parsed, recurrence);
+          if (nextReminder == null) {
+            return false;
           }
           nextReminderTodo.body = nextReminder.toMarkdown();
           nextReminderTodo.setChecked(false, this.statusRegistry());
@@ -181,6 +120,76 @@ export abstract class TasksLikeReminderFormat<
       }
     }
     return true;
+  }
+
+  /**
+   * Build the next occurrence of `parsed`, or null when there is none.
+   *
+   * As in the Tasks plugin, one date is the reference the recurrence rule is
+   * applied to (due, else scheduled, else start), and every other date moves
+   * by the same number of days, so the gaps between them stay as they were.
+   * The reminder date, which the Tasks plugin doesn't know, moves along too,
+   * and is the reference when the line has none of the three, or has no due
+   * date and a rule that repeats within a day.
+   */
+  private nextReminder(
+    parsed: M,
+    recurrence: string,
+  ): TasksLikeReminderModel | null {
+    const separate = this.usesSeparateReminderDate(parsed);
+    const time = parsed.getTime();
+    const dueDate = parsed.getDueDate();
+    if (separate ? time == null : dueDate == null) {
+      return null;
+    }
+    const scheduledDate = parsed.getScheduledDate();
+    const startDate = parsed.getStartDate();
+
+    // `every 2 hours` needs a time of day to count from, which ⏳ and 🛫
+    // don't have.
+    const reference =
+      dueDate ??
+      (isSubDailyRecurrence(recurrence)
+        ? time
+        : (scheduledDate ?? startDate ?? time));
+    if (reference == null) {
+      return null;
+    }
+    const next: Date | undefined = nextOccurrence(
+      recurrence,
+      reference.moment(),
+      this.config.getParameter(ReminderFormatParameterKey.now),
+    );
+    if (next == null) {
+      return null;
+    }
+    const offsetDays = moment(next)
+      .startOf("day")
+      .diff(reference.moment().clone().startOf("day"), "days");
+    const advance = (date: DateTime): DateTime =>
+      new DateTime(
+        date === reference
+          ? moment(next)
+          : date.moment().clone().add(offsetDays, "days"),
+        date.hasTimePart,
+      );
+
+    const nextReminder = parsed.clone();
+    // The Dataview format's reminder field can be configured to be one of the
+    // fields below. Writing the reference last keeps its exact next time.
+    if (startDate != null) {
+      nextReminder.setStartDate(advance(startDate));
+    }
+    if (scheduledDate != null) {
+      nextReminder.setScheduledDate(advance(scheduledDate));
+    }
+    if (separate && time != null) {
+      nextReminder.setTime(advance(time));
+    }
+    if (dueDate != null) {
+      nextReminder.setDueDate(advance(dueDate));
+    }
+    return nextReminder;
   }
 
   /**

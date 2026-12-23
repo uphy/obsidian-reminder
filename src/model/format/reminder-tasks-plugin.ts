@@ -83,6 +83,18 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   setDueDate(time: DateTime): void {
     this.setDate(TasksPluginReminderModel.symbolDueDate, time);
   }
+  getScheduledDate(): DateTime | null {
+    return this.getDate(TasksPluginReminderModel.symbolScheduled);
+  }
+  setScheduledDate(time: DateTime): void {
+    this.setDate(TasksPluginReminderModel.symbolScheduled, time);
+  }
+  getStartDate(): DateTime | null {
+    return this.getDate(TasksPluginReminderModel.symbolStart);
+  }
+  setStartDate(time: DateTime): void {
+    this.setDate(TasksPluginReminderModel.symbolStart, time);
+  }
   setRawTime(rawTime: string): boolean {
     this.setDate(this.writeReminderSymbol(), rawTime);
     return true;
@@ -156,14 +168,13 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     // compares spans to tell whether two formats read the same text.
     const leadingSpace = token.text.length - token.text.trimStart().length;
     const value = token.text.slice(leadingSpace);
-    for (const candidate of TasksPluginReminderModel.leadingCandidates(value)) {
-      if (this.parseExactDate(symbol, candidate) !== null) {
-        return {
-          start: range.start,
-          end:
-            range.start + token.symbol.length + leadingSpace + candidate.length,
-        };
-      }
+    const head = this.leadingDate(symbol, value);
+    if (head !== null) {
+      return {
+        start: range.start,
+        end:
+          range.start + token.symbol.length + leadingSpace + head.text.length,
+      };
     }
     // No date (e.g. a raw time was written): cover the whole token, trimmed
     // of the trailing separator space that belongs before the *next* token
@@ -271,12 +282,18 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     if (dateText === null) {
       return null;
     }
-    for (const candidate of TasksPluginReminderModel.leadingCandidates(
-      dateText,
-    )) {
-      const parsed = this.parseExactDate(symbol, candidate);
-      if (parsed !== null) {
-        return parsed;
+    return this.leadingDate(symbol, dateText)?.date ?? null;
+  }
+
+  /** The date at the head of `text`, with the exact text it was read from. */
+  private leadingDate(
+    symbol: Symbol,
+    text: string,
+  ): { text: string; date: DateTime } | null {
+    for (const candidate of TasksPluginReminderModel.leadingCandidates(text)) {
+      const date = this.parseExactDate(symbol, candidate);
+      if (date !== null) {
+        return { text: candidate, date };
       }
     }
     return null;
@@ -292,15 +309,7 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
    */
   private carriesDate(symbol: Symbol): (token: Token) => boolean {
     return (token) => {
-      const text = token.text.replace(/^\s*(.*?)\s*$/, "$1");
-      for (const candidate of TasksPluginReminderModel.leadingCandidates(
-        text,
-      )) {
-        if (this.parseExactDate(symbol, candidate) !== null) {
-          return true;
-        }
-      }
-      return false;
+      return this.leadingDate(symbol, token.text.trim()) !== null;
     };
   }
 
@@ -356,6 +365,17 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
       }
     } else {
       timeStr = time;
+    }
+    // The token may carry more than its date, such as the Tasks plugin's ⏫ or
+    // ➕ (see `getDate`). Replace the date only and keep the rest.
+    const current = this.tokens
+      .getToken(symbol, this.carriesDate(symbol))
+      ?.text.trim();
+    if (current != null) {
+      const head = this.leadingDate(symbol, current);
+      if (head !== null) {
+        timeStr += current.slice(head.text.length);
+      }
     }
     this.tokens.setTokenText(
       symbol,

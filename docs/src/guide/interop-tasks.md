@@ -47,7 +47,16 @@ Reminder plugin also supports this feature.
 
 When you [toggle checklist status](/guide/set-reminders.html#toggle-checklist-status), next recurring task will be created.
 
-The next occurrence keeps the original weekday or day of the month from the due date (or the reminder date when no due date is present), shifting any separate `⏰` reminder date by the same offset. Append `when done` to the rule (e.g. `🔁 every week when done`) to compute the next occurrence from the completion date instead.
+The next occurrence keeps the original weekday or day of the month from the due date (📅). Without a due date it is counted from the scheduled date (⏳), then the start date (🛫), then the `⏰` reminder date. All the other dates on the line move by the same number of days, so the gaps between them stay the same:
+
+```markdown
+- [ ] Task 🔁 every week 🛫 2021-09-20 ⏳ 2021-09-22 📅 2021-09-23
+- [x] Task 🔁 every week 🛫 2021-09-13 ⏳ 2021-09-15 📅 2021-09-16 ✅ 2021-09-16
+```
+
+A rule that repeats within a day, such as `every 2 hours`, is counted from the `⏰` time when there is no due date.
+
+Append `when done` to the rule (e.g. `🔁 every week when done`) to compute the next occurrence from the completion date instead.
 
 ## Custom statuses
 

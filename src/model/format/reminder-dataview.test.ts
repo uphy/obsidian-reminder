@@ -320,6 +320,42 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test("recurrence: scheduled and start keep their gaps to due", async () => {
+      await util.testModify({
+        inputMarkdown:
+          "- [ ] Task [repeat:: every week] [start:: 2025-05-13] [scheduled:: 2025-05-15T08:00] [reminder:: 2025-05-16T09:00] [due:: 2025-05-17]",
+        edit: { checked: true },
+        expectedMarkdown: `- [ ] Task [repeat:: every week] [start:: 2025-05-20] [scheduled:: 2025-05-22T08:00] [reminder:: 2025-05-23T09:00] [due:: 2025-05-24]
+- [x] Task [repeat:: every week] [start:: 2025-05-13] [scheduled:: 2025-05-15T08:00] [reminder:: 2025-05-16T09:00] [due:: 2025-05-17] [completion:: 2025-05-18]`,
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.now,
+            new DateTime(moment("2025-05-18 08:00"), true),
+          );
+        },
+      });
+    });
+
+    test("recurrence: a reminder field configured as `scheduled` advances once", async () => {
+      await util.testModify({
+        inputMarkdown:
+          "- [ ] Task [repeat:: every 2 hours] [scheduled:: 2025-05-18T07:00]",
+        edit: { checked: true },
+        expectedMarkdown: `- [ ] Task [repeat:: every 2 hours] [scheduled:: 2025-05-18T09:00]
+- [x] Task [repeat:: every 2 hours] [scheduled:: 2025-05-18T07:00] [completion:: 2025-05-18]`,
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.dataviewReminderFieldName,
+            "scheduled",
+          );
+          config.setParameterValue(
+            ReminderFormatParameterKey.now,
+            new DateTime(moment("2025-05-18 08:00"), true),
+          );
+        },
+      });
+    });
+
     test("recurrence hasTimePart fix: a date-only reminder-field-only line stays date-only (no fabricated 00:00)", async () => {
       await util.testModify({
         inputMarkdown:

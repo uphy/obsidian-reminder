@@ -1,6 +1,7 @@
 import type { DateTime } from "model/time";
 import type { Moment } from "moment";
 import { RRule } from "rrule";
+import type { Frequency } from "rrule";
 
 /**
  * Whether `recurrence` is a rule `nextOccurrence` can read. Lets a caller
@@ -15,6 +16,26 @@ export function isValidRecurrence(recurrence: string): boolean {
   try {
     const options = RRule.parseText(cleaned);
     return options != null && options.freq != null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether `freq` repeats within a day (hours, minutes, seconds), so that the
+ * time of day matters and not only the date.
+ */
+function isSubDailyFrequency(freq: Frequency | undefined): boolean {
+  return (
+    freq === RRule.HOURLY || freq === RRule.MINUTELY || freq === RRule.SECONDLY
+  );
+}
+
+/** Whether `recurrence` repeats within a day, e.g. `every 2 hours`. */
+export function isSubDailyRecurrence(recurrence: string): boolean {
+  const cleaned = recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
+  try {
+    return isSubDailyFrequency(RRule.parseText(cleaned)?.freq);
   } catch {
     return false;
   }
@@ -80,10 +101,7 @@ export function nextOccurrence(
   // `every 30 minutes`) look for the next occurrence after `now` itself.
   // Moving `now` to `dtStart`'s time of day would land earlier today, and
   // the next occurrence after that can already be in the past.
-  const subDaily =
-    rruleOptions.freq === RRule.HOURLY ||
-    rruleOptions.freq === RRule.MINUTELY ||
-    rruleOptions.freq === RRule.SECONDLY;
+  const subDaily = isSubDailyFrequency(rruleOptions.freq);
 
   let anchor: Moment;
   let afterDate: Moment;

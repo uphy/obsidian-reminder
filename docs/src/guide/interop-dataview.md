@@ -25,7 +25,7 @@ never depends on any other plugin.
 | [reminder field name](/setting/#reminder-field-name) (default `reminder`) | A reminder date/time distinct from `due`. When present on a line, it wins over `due` for that line — no global toggle needed, unlike the Tasks plugin's own ⏰/📅 distinction. |
 | `completion`                                                              | Written automatically when the task is marked done.                                                                                                                            |
 | `repeat`                                                                  | Recurrence text (e.g. `every week`), same syntax as the Tasks plugin's 🔁.                                                                                                     |
-| `scheduled`, `start`                                                      | Recognized so they're stripped from the notification title, but otherwise unused.                                                                                              |
+| `scheduled`, `start`                                                      | Stripped from the notification title. They don't trigger a reminder, but move along with `due` when a [recurring task](#recurring-tasks) is completed.                          |
 
 Fields can be written with either delimiter style:
 
@@ -80,9 +80,9 @@ reminder rewrites the `reminder` field, leaving `due` untouched.
 ```
 
 When you [toggle checklist status](/guide/set-reminders.html#toggle-checklist-status),
-the next occurrence is inserted above (with `due`, and the reminder field
-when present, both advanced), and the completed line gets a `completion`
-field:
+the next occurrence is inserted above (with `due`, and the reminder field,
+`scheduled` and `start` when present, all advanced by the same number of
+days), and the completed line gets a `completion` field:
 
 ```markdown
 - [ ] Buy milk [repeat:: every week] [due:: 2025-05-24]
