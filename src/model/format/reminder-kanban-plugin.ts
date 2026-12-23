@@ -61,7 +61,16 @@ const kanbanSetting = new (class KanbanSetting {
 })();
 
 type KanbanSplitResult = {
+  /**
+   * The text without the date and time. The spaces around them stay, because
+   * reminders already saved in data.json are matched by this exact title.
+   */
   title: string;
+  /**
+   * `title` with the gap the date and time leave closed, for writing the line
+   * back. Present whenever `time` is present.
+   */
+  body?: string;
   time?: DateTime;
   /**
    * Range of the matched date/time text in the original input, present
@@ -149,6 +158,7 @@ export class KanbanDateTimeFormat {
     const timeMatch = timeRegExp.exec(text);
     if (timeMatch) {
       time = timeMatch.groups!["time"]!;
+      text = text.replace(timeRegExp, "");
       // The time regex ran on the text with the date match removed, so map
       // its index back to `originalText` coordinates: if it points at or
       // after where the date started, the removed date segment was before
@@ -164,8 +174,9 @@ export class KanbanDateTimeFormat {
       };
       removed.push({ start: timeStart, end: timeEnd });
     }
+    const title = text.trim();
     // Last range first, so that the earlier one keeps its position.
-    const title = removed
+    const body = removed
       .sort((a, b) => b.start - a.start)
       .reduce((rest, { start, end }) => cut(rest, start, end), originalText)
       .trim();
@@ -195,7 +206,7 @@ export class KanbanDateTimeFormat {
           true,
         );
         if (candidate.isValid()) {
-          return { title, time: new DateTime(candidate, true), span };
+          return { title, body, time: new DateTime(candidate, true), span };
         }
       }
       return { title: originalText };
@@ -207,7 +218,7 @@ export class KanbanDateTimeFormat {
       false,
     );
     if (parsedTime.isValid()) {
-      return { title, time: parsedTime, span };
+      return { title, body, time: parsedTime, span };
     }
     return { title: originalText };
   }
@@ -229,6 +240,7 @@ export class KanbanReminderModel implements ReminderModel {
       splitted.title,
       splitted.time,
       splitted.span,
+      splitted.body,
     );
   }
 
@@ -238,6 +250,7 @@ export class KanbanReminderModel implements ReminderModel {
     // Range of the matched date/time text in the parsed source line. Absent
     // for models built by newReminder(), which have no source text.
     private span?: { start: number; end: number },
+    private body: string = title,
   ) {}
 
   getTitle(): string {
@@ -277,16 +290,16 @@ export class KanbanReminderModel implements ReminderModel {
     }
     // Fallback for models without source text (newReminder(), or after
     // setTime() replaced the time): the document text is the canonical
-    // toMarkdown() = `${title.trim()} ${formatted time}`, so the time text
-    // starts right after "title.trim() " (one separating space) and runs to
+    // toMarkdown() = `${body.trim()} ${formatted time}`, so the time text
+    // starts right after "body.trim() " (one separating space) and runs to
     // the end of the markdown.
-    const start = this.title.trim().length + 1;
+    const start = this.body.trim().length + 1;
     const end = start + KanbanDateTimeFormat.instance.format(this.time).length;
     return { start, end };
   }
 
   toMarkdown(): string {
-    return `${this.title.trim()} ${KanbanDateTimeFormat.instance.format(this.time)}`;
+    return `${this.body.trim()} ${KanbanDateTimeFormat.instance.format(this.time)}`;
   }
 }
 

@@ -71,7 +71,7 @@ describe("KanbanDateTimeFormat", (): void => {
       expect(res.time).toBe(undefined);
     }
   });
-  test("split - removing the date leaves one space where it was", (): void => {
+  test("split - the body has one space where the date was, the title keeps both", (): void => {
     const sut = new KanbanDateTimeFormat({
       dateTrigger: "@",
       dateFormat: "YYYY-MM-DD",
@@ -79,16 +79,16 @@ describe("KanbanDateTimeFormat", (): void => {
       timeFormat: "HH:mm",
       linkDateToDailyNote: false,
     });
-    const title = (text: string) => sut.split(text).title;
-    expect(title("task @{2021-09-12} #tag")).toBe("task #tag");
-    expect(title("task @{2021-09-12} @@{08:06} #tag")).toBe("task #tag");
-    expect(title("task @{2021-09-12} and @@{08:06} #tag")).toBe(
-      "task and #tag",
-    );
-    expect(title("@{2021-09-12} task")).toBe("task");
+    // Saved reminders are matched by their title, so it must not change.
+    expect(sut.split("task @{2021-09-12} #tag").title).toBe("task  #tag");
+    const body = (text: string) => sut.split(text).body;
+    expect(body("task @{2021-09-12} #tag")).toBe("task #tag");
+    expect(body("task @{2021-09-12} @@{08:06} #tag")).toBe("task #tag");
+    expect(body("task @{2021-09-12} and @@{08:06} #tag")).toBe("task and #tag");
+    expect(body("@{2021-09-12} task")).toBe("task");
     // Only the gap the date leaves is closed.
-    expect(title("a  b @{2021-09-12} c  d")).toBe("a  b c  d");
-    expect(title("task@{2021-09-12} #tag")).toBe("task #tag");
+    expect(body("a  b @{2021-09-12} c  d")).toBe("a  b c  d");
+    expect(body("task@{2021-09-12} #tag")).toBe("task #tag");
   });
   test("split - time part is always parsed strictly regardless of strictDateFormat (#108)", (): void => {
     // The Kanban plugin's time picker can emit 12-hour times (`2:30 PM`)
