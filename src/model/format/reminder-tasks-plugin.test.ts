@@ -440,6 +440,11 @@ describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void =>
         next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day at 9",
       },
       {
+        name: "⏰ exactly on the occurrence after ⏳ has overtaken it",
+        input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-22 🔁 every day",
+        next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day",
+      },
+      {
         name: "⏰ a few days after 🛫, within one period, keeps its gap",
         input: "Task ⏰ 2026-12-23 09:00 🛫 2026-12-21 🔁 every week",
         next: "Task ⏰ 2026-12-30 09:00 🛫 2026-12-28 🔁 every week",
