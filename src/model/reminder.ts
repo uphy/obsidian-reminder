@@ -23,6 +23,15 @@ export type NoteReminderOrigin = Extract<ReminderOrigin, { kind: "note" }>;
 const KEY_SEPARATOR = "\u0001";
 
 /**
+ * `title` with its runs of white space collapsed. A reminder restored from
+ * data.json keeps the title an earlier version read, which may space the gap
+ * its date left differently (`task  #tag` for `task @{2021-09-12} #tag`).
+ */
+export function comparableTitle(title: string): string {
+  return title.replace(/\s+/g, " ").trim();
+}
+
+/**
  * Checks whether one title is the other with every occurrence of a single
  * word removed, which is how adding or removing the Tasks plugin's global
  * filter changes a title.
@@ -271,11 +280,12 @@ export class Reminders {
         keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
       }
       // A line reminder's key holds its title, so a rescan that only changes
-      // the title (the Tasks plugin's global filter added or removed from it)
-      // would lose the flag and notify an already dismissed reminder again.
-      // Fall back to the old reminder on the same line with the same time,
-      // but only when its title differs by one word added or removed and no
-      // new reminder kept its key: a different task that moved onto that
+      // the title (the Tasks plugin's global filter added or removed from it,
+      // or a title saved by an earlier version with other spacing) would lose
+      // the flag and notify an already dismissed reminder again. Fall back to
+      // the old reminder on the same line with the same time, but only when
+      // its title differs by white space or by one word added or removed, and
+      // no new reminder kept its key: a different task that moved onto that
       // line, or a line rewritten as another task, must not inherit the flag.
       const newKeys = new Set(reminders.map((reminder) => reminder.key()));
       const lineToOldReminder = new Map<string, Reminder>();
@@ -291,7 +301,11 @@ export class Reminders {
           const lineKey = Reminders.lineKey(reminder);
           const old =
             lineKey === undefined ? undefined : lineToOldReminder.get(lineKey);
-          if (old && differsByOneWord(old.title, reminder.title)) {
+          if (
+            old &&
+            (comparableTitle(old.title) === comparableTitle(reminder.title) ||
+              differsByOneWord(old.title, reminder.title))
+          ) {
             mute = old.muteNotification;
           }
         }

@@ -374,6 +374,20 @@ describe("Reminders#replaceFile()", (): void => {
     expect(reminders.reminders[0]?.muteNotification).toBe(true);
   });
 
+  test("a line reminder whose title only changed its spacing stays muted", (): void => {
+    // Earlier versions saved the gap a Kanban date left in the title.
+    const reminders = new Reminders(() => {});
+    const original = makeReminder("task   #tag", "2021-09-08 10:00");
+    reminders.replaceFile("file.md", [original]);
+    original.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      makeReminder("task #tag", "2021-09-08 10:00"),
+    ]);
+
+    expect(reminders.reminders[0]?.muteNotification).toBe(true);
+  });
+
   test("a task inserted onto a muted task's line with the same time is not muted", (): void => {
     const reminders = new Reminders(() => {});
     const time = DateTime.parse("2026-11-29");
