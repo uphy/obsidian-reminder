@@ -52,7 +52,9 @@ function endOfDay(date: DateTime): Moment {
 
 /** Calendar days from `from` to `to`, whatever their times of day. */
 function daysBetween(from: Moment, to: Moment): number {
-  return to.clone().startOf("day").diff(from.clone().startOf("day"), "days");
+  // In UTC, because a local day may start at 01:00 when the clocks change.
+  const utcDay = (m: Moment): Moment => m.clone().utc(true).startOf("day");
+  return utcDay(to).diff(utcDay(from), "days");
 }
 
 /**

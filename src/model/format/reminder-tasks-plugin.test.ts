@@ -450,6 +450,24 @@ describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void =>
       customEmoji: true,
       dueDateFallback: true,
     })),
+    // The next two only tell something in a zone that skips midnight, e.g.
+    // under `TZ=America/Santiago`, where 2026-09-06 starts at 01:00.
+    {
+      name: "⏰ on a day without a midnight has not overtaken ⏳",
+      now: "2026-09-06 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-09-06 09:00 ⏳ 2026-08-31 🔁 every week",
+      next: "Task ⏰ 2026-09-13 09:00 ⏳ 2026-09-07 🔁 every week",
+    },
+    {
+      name: "a day without a midnight counts as a whole day",
+      now: "2026-09-06 10:00",
+      customEmoji: true,
+      dueDateFallback: false,
+      input: "Task ⏰ 2026-09-05 09:00 📅 2026-09-06 🔁 every day",
+      next: "Task ⏰ 2026-09-06 09:00 📅 2026-09-07 🔁 every day",
+    },
     {
       name: "a ⏳ with no date of its own is left alone",
       now: "2026-12-23 10:00",
