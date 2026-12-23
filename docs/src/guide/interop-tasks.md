@@ -29,6 +29,7 @@ The due date can also carry a time, as an extension beyond what the Tasks Plugin
 
 - You can't customize the due date format (`YYYY-MM-DD`, optionally followed by ` HH:mm`) for interoperability with Tasks Plugin
 - Dates after 📅, ⏳, and 🛫 are always parsed strictly, so `📅 2021-9-8` is not a due date. The [Strict Date format](/setting/#strict-date-format) setting doesn't loosen this, because the Tasks Plugin only accepts `YYYY-MM-DD`.
+- When you pick a date for a line whose date can't be read, such as `📅 2021-9-8`, `📅 2021/09/08`, `📅 [[2021-09-08]]` or `📅 tomorrow`, the new date replaces it. Other text after an emoji, as in `Check 📅 app`, is part of the task's title and stays. The same goes for ⏰.
 - The date must come right after the emoji. In `⏳ someday 2021-09-16`, the date isn't read as the scheduled date.
 - An emoji inside an inline code span (`` `📅` ``) is not treated as a date marker.
 - If you want to specify the reminder time separately from the due date in the Tasks Plugin, you can use [reminder emoji](#distinguish-due-date-and-reminder-date).
@@ -54,7 +55,16 @@ The next occurrence keeps the original weekday or day of the month from the due 
 - [x] Task 🔁 every week 🛫 2021-09-13 ⏳ 2021-09-15 📅 2021-09-16 ✅ 2021-09-16
 ```
 
-When there is no due date, a rule that repeats within a day, such as `every 2 hours`, is counted from the `⏰` time. A rule that names a time, such as `every day at 9`, is counted from the `⏰` time only when `⏰` is on the same day as the scheduled date (or the start date, if there is no scheduled date), or when the line has neither.
+A rule that repeats within a day, such as `every 2 hours`, is counted from the `⏰` reminder date instead, even when there is a due date. The other dates move only when the day changes, or by the same hours if they have a time:
+
+```markdown
+- [ ] Task 🔁 every 2 hours ⏰ 2021-09-16 11:00 📅 2021-09-16
+- [x] Task 🔁 every 2 hours ⏰ 2021-09-16 09:00 📅 2021-09-16 ✅ 2021-09-16
+```
+
+If the reminder date has no time, such a rule can't tell one hour from the next, so the next occurrence is on a later day: the day after the one you complete it on, or after the reminder date if that is still ahead. To be reminded several times a day, give the reminder a time.
+
+When there is no due date, a rule that names a time, such as `every day at 9`, is counted from the `⏰` time only when `⏰` is on the same day as the scheduled date (or the start date, if there is no scheduled date), or when the line has neither.
 
 If there is no due date and `⏰` has already moved on to a later occurrence than ⏳ or 🛫, for example after snoozing a daily task for several days, the next occurrence is counted from `⏰` and the other dates catch up with it.
 

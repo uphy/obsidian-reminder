@@ -2,7 +2,11 @@ import type { MarkdownDocument, Todo } from "model/format/markdown";
 import { DateTime } from "model/time";
 import { moment } from "model/moment";
 import type { Moment } from "moment";
-import { nextOccurrence, timeOfDayRule } from "./recurrence";
+import {
+  nextOccurrence,
+  nextOccurrenceOnLaterDay,
+  timeOfDayRule,
+} from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
@@ -55,6 +59,13 @@ function daysBetween(from: Moment, to: Moment): number {
   // In UTC, because a local day may start at 01:00 when the clocks change.
   const utcDay = (m: Moment): Moment => m.clone().utc(true).startOf("day");
   return utcDay(to).diff(utcDay(from), "days");
+}
+
+/** `date` moved by the wall-clock time between `from` and `to`. */
+function shiftByWallClock(date: Moment, from: Moment, to: Moment): Moment {
+  // In UTC, so that a clock change between the two doesn't alter the gap.
+  const elapsed = to.clone().utc(true).diff(from.clone().utc(true));
+  return date.clone().utc(true).add(elapsed, "milliseconds").local(true);
 }
 
 /**
@@ -147,9 +158,14 @@ export abstract class TasksLikeReminderFormat<
    * by the same number of days, so the gaps between them stay as they were.
    * The reminder date, which the Tasks plugin doesn't know, moves along too,
    * and is the reference when the line has none of the three. Without a due
-   * date it is also the reference for a rule that repeats within a day, for
-   * a rule that names an hour when it is on the scheduled/start day, and
-   * when it has overtaken the scheduled/start date (see `hasOvertaken`).
+   * date it is also the reference for a rule that names an hour when it is on
+   * the scheduled/start day, and when it has overtaken the scheduled/start
+   * date (see `hasOvertaken`).
+   *
+   * A rule that repeats within a day always counts from the reminder date:
+   * the others rarely have a time of day, and moving the reminder by the days
+   * between them would leave it where it is. A date with a time then moves by
+   * the same hours, and a date without one by the days that have changed.
    */
   private nextReminder(
     parsed: M,
@@ -164,8 +180,7 @@ export abstract class TasksLikeReminderFormat<
     const scheduledDate = parsed.getScheduledDate();
     const startDate = parsed.getStartDate();
 
-    // `every 2 hours` needs a time of day to count from, which ⏳ and 🛫 don't
-    // have. `at 9` takes it from ⏰ only on the same day: counted from another
+    // `at 9` takes its time from ⏰ only on the same day: counted from another
     // day, ⏳ would move off the weekday the rule names.
     const rule = timeOfDayRule(recurrence);
     const plannedDate = scheduledDate ?? startDate;
@@ -177,11 +192,13 @@ export abstract class TasksLikeReminderFormat<
     const countsFromTime =
       plannedDate == null ||
       overtaken ||
-      rule === "subDaily" ||
       (rule === "hour" &&
         time != null &&
         time.moment().isSame(plannedDate.moment(), "day"));
-    const reference = dueDate ?? (countsFromTime ? time : plannedDate);
+    const reference =
+      rule === "subDaily"
+        ? time
+        : (dueDate ?? (countsFromTime ? time : plannedDate));
     if (reference == null) {
       return null;
     }
@@ -191,11 +208,11 @@ export abstract class TasksLikeReminderFormat<
       rule === "hour" && !reference.hasTimePart
         ? endOfDay(reference)
         : reference.moment();
-    const next: Date | undefined = nextOccurrence(
-      recurrence,
-      countFrom,
-      this.config.getParameter(ReminderFormatParameterKey.now),
-    );
+    const now = this.config.getParameter(ReminderFormatParameterKey.now);
+    const next =
+      rule === "subDaily" && !reference.hasTimePart
+        ? nextOccurrenceOnLaterDay(recurrence, reference, now)
+        : nextOccurrence(recurrence, countFrom, now);
     if (next == null) {
       return null;
     }
@@ -205,16 +222,16 @@ export abstract class TasksLikeReminderFormat<
       overtaken && time != null && plannedDate != null
         ? daysBetween(plannedDate.moment(), time.moment())
         : 0;
-    const advance = (date: DateTime, extraDays = 0): DateTime =>
-      new DateTime(
-        date === reference
-          ? moment(next)
-          : date
-              .moment()
-              .clone()
-              .add(offsetDays + extraDays, "days"),
-        date.hasTimePart,
-      );
+    const advance = (date: DateTime, extraDays = 0): DateTime => {
+      if (date === reference) {
+        return new DateTime(moment(next), date.hasTimePart);
+      }
+      const moved =
+        rule === "subDaily" && reference.hasTimePart && date.hasTimePart
+          ? shiftByWallClock(date.moment(), reference.moment(), moment(next))
+          : date.moment().clone().add(offsetDays, "days");
+      return new DateTime(moved.add(extraDays, "days"), date.hasTimePart);
+    };
 
     const nextReminder = parsed.cloneForNextOccurrence();
     // The Dataview format's reminder field can be configured to be one of the
