@@ -1,6 +1,7 @@
 import type { MarkdownDocument, Todo } from "model/format/markdown";
 import { DateTime } from "model/time";
 import { moment } from "model/moment";
+import type { Moment } from "moment";
 import { nextOccurrence, timeOfDayRule } from "./recurrence";
 import {
   ReminderFormatParameterKey,
@@ -45,6 +46,15 @@ export function removeGlobalFilter(text: string, globalFilter: string): string {
   return removed.replace(/\s{2,}/g, " ").trim();
 }
 
+function endOfDay(date: DateTime): Moment {
+  return date.moment().clone().endOf("day");
+}
+
+/** Calendar days from `from` to `to`, whatever their times of day. */
+function daysBetween(from: Moment, to: Moment): number {
+  return to.clone().startOf("day").diff(from.clone().startOf("day"), "days");
+}
+
 /**
  * The narrow model surface that the Tasks-plugin-compatible recurrence-on-
  * done logic (`TasksLikeReminderFormat.modifyReminder`) depends on. Both the
@@ -62,6 +72,11 @@ export interface TasksLikeReminderModel extends ReminderModel {
   getRecurrence(): string | null;
   setDoneDate(time: DateTime | string | undefined): void;
   clone(): TasksLikeReminderModel;
+  /**
+   * A copy to write the next occurrence into: like `clone()`, but without
+   * what identifies this one task and so must not appear on two lines.
+   */
+  cloneForNextOccurrence(): TasksLikeReminderModel;
 }
 
 /**
@@ -130,8 +145,9 @@ export abstract class TasksLikeReminderFormat<
    * by the same number of days, so the gaps between them stay as they were.
    * The reminder date, which the Tasks plugin doesn't know, moves along too,
    * and is the reference when the line has none of the three. Without a due
-   * date it is also the reference for a rule that repeats within a day, and
-   * for a rule that names an hour when it is on the scheduled/start day.
+   * date it is also the reference for a rule that repeats within a day, for
+   * a rule that names an hour when it is on the scheduled/start day, and
+   * when it has overtaken the scheduled/start date (see `hasOvertaken`).
    */
   private nextReminder(
     parsed: M,
@@ -151,8 +167,14 @@ export abstract class TasksLikeReminderFormat<
     // day, ⏳ would move off the weekday the rule names.
     const rule = timeOfDayRule(recurrence);
     const plannedDate = scheduledDate ?? startDate;
+    const overtaken =
+      dueDate == null &&
+      time != null &&
+      plannedDate != null &&
+      this.hasOvertaken(time, plannedDate, recurrence);
     const countsFromTime =
       plannedDate == null ||
+      overtaken ||
       rule === "subDaily" ||
       (rule === "hour" &&
         time != null &&
@@ -165,7 +187,7 @@ export abstract class TasksLikeReminderFormat<
     // would be on the day that was just completed.
     const countFrom =
       rule === "hour" && !reference.hasTimePart
-        ? reference.moment().clone().endOf("day")
+        ? endOfDay(reference)
         : reference.moment();
     const next: Date | undefined = nextOccurrence(
       recurrence,
@@ -175,25 +197,31 @@ export abstract class TasksLikeReminderFormat<
     if (next == null) {
       return null;
     }
-    const offsetDays = moment(next)
-      .startOf("day")
-      .diff(reference.moment().clone().startOf("day"), "days");
-    const advance = (date: DateTime): DateTime =>
+    const offsetDays = daysBetween(reference.moment(), moment(next));
+    // An overtaken scheduled/start date catches up with the reminder.
+    const lagDays =
+      overtaken && time != null && plannedDate != null
+        ? daysBetween(plannedDate.moment(), time.moment())
+        : 0;
+    const advance = (date: DateTime, extraDays = 0): DateTime =>
       new DateTime(
         date === reference
           ? moment(next)
-          : date.moment().clone().add(offsetDays, "days"),
+          : date
+              .moment()
+              .clone()
+              .add(offsetDays + extraDays, "days"),
         date.hasTimePart,
       );
 
-    const nextReminder = parsed.clone();
+    const nextReminder = parsed.cloneForNextOccurrence();
     // The Dataview format's reminder field can be configured to be one of the
     // fields below. Writing the reference last keeps its exact next time.
     if (startDate != null) {
-      nextReminder.setStartDate(advance(startDate));
+      nextReminder.setStartDate(advance(startDate, lagDays));
     }
     if (scheduledDate != null) {
-      nextReminder.setScheduledDate(advance(scheduledDate));
+      nextReminder.setScheduledDate(advance(scheduledDate, lagDays));
     }
     if (separate && time != null) {
       nextReminder.setTime(advance(time));
@@ -202,6 +230,33 @@ export abstract class TasksLikeReminderFormat<
       nextReminder.setDueDate(advance(dueDate));
     }
     return nextReminder;
+  }
+
+  /**
+   * Whether the reminder has moved on to a later occurrence than
+   * `plannedDate` (the scheduled or start date) belongs to.
+   *
+   * Earlier versions of this plugin advanced only the reminder date, so a
+   * daily task may read `⏰ 2026-12-23 ⏳ 2026-12-01`; snoozing past the next
+   * occurrence gives the same shape. The distance between the two is not a
+   * gap to keep then: added to the next scheduled date, it would put the next
+   * reminder weeks too late.
+   */
+  private hasOvertaken(
+    time: DateTime,
+    plannedDate: DateTime,
+    recurrence: string,
+  ): boolean {
+    const from = endOfDay(plannedDate);
+    const following = nextOccurrence(
+      recurrence,
+      // The end of the day only matters to a rule that names a time of day.
+      timeOfDayRule(recurrence) == null ? plannedDate.moment() : from,
+      new DateTime(from, true),
+    );
+    return (
+      following != null && daysBetween(moment(following), time.moment()) >= 0
+    );
   }
 
   /**

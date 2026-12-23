@@ -56,6 +56,10 @@ The next occurrence keeps the original weekday or day of the month from the due 
 
 When there is no due date, a rule that repeats within a day, such as `every 2 hours`, is counted from the `⏰` time. A rule that names a time, such as `every day at 9`, is counted from the `⏰` time only when `⏰` is on the same day as the scheduled date (or the start date, if there is no scheduled date), or when the line has neither.
 
+If there is no due date and `⏰` has already moved on to a later occurrence than ⏳ or 🛫, for example after snoozing a daily task for several days, the next occurrence is counted from `⏰` and the other dates catch up with it.
+
+As in the Tasks Plugin, the next occurrence gets no 🆔, no ⛔ and no block link.
+
 Append `when done` to the rule (e.g. `🔁 every week when done`) to compute the next occurrence from the completion date instead.
 
 ## Custom statuses

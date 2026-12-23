@@ -229,6 +229,10 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
     );
   }
 
+  cloneForNextOccurrence(): DataviewReminderModel {
+    return this.clone();
+  }
+
   private getDate(key: string): DateTime | null {
     const field = this.firstField(key);
     if (field == null) {

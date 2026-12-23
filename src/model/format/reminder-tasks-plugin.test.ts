@@ -312,7 +312,14 @@ describe("TasksPluginReminderLine", (): void => {
 });
 
 describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void => {
-  test.each([
+  test.each<{
+    name: string;
+    now: string;
+    customEmoji: boolean;
+    dueDateFallback?: boolean;
+    input: string;
+    next: string;
+  }>([
     {
       name: "📅 is the reference, and every gap is kept",
       now: "2026-12-23 10:00",
@@ -409,6 +416,40 @@ describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void =>
       input: "Task ⏰ 2026-12-23 09:00 📅 2026-12-23 🔁 every day at 9",
       next: "Task ⏰ 2026-12-24 09:00 📅 2026-12-24 🔁 every day at 9",
     },
+    ...[
+      {
+        name: "a ⏳ left behind by earlier versions catches up with ⏰",
+        input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-01 🔁 every day",
+        next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day",
+      },
+      {
+        name: "🛫 keeps its gap to a ⏳ that catches up",
+        input:
+          "Task ⏰ 2026-12-23 09:00 🛫 2026-11-29 ⏳ 2026-12-01 🔁 every day",
+        next: "Task ⏰ 2026-12-24 09:00 🛫 2026-12-22 ⏳ 2026-12-24 🔁 every day",
+      },
+      {
+        name: "a ⏳ left behind with 'when done' catches up too",
+        input:
+          "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-01 🔁 every 3 days when done",
+        next: "Task ⏰ 2026-12-26 09:00 ⏳ 2026-12-26 🔁 every 3 days when done",
+      },
+      {
+        name: "a ⏳ left behind with a rule that names an hour catches up too",
+        input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-01 🔁 every day at 9",
+        next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day at 9",
+      },
+      {
+        name: "⏰ a few days after 🛫, within one period, keeps its gap",
+        input: "Task ⏰ 2026-12-23 09:00 🛫 2026-12-21 🔁 every week",
+        next: "Task ⏰ 2026-12-30 09:00 🛫 2026-12-28 🔁 every week",
+      },
+    ].map((c) => ({
+      ...c,
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+    })),
     {
       name: "a ⏳ with no date of its own is left alone",
       now: "2026-12-23 10:00",
@@ -434,6 +475,30 @@ describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void =>
       });
     },
   );
+});
+
+describe("the next occurrence has no 🆔, ⛔ or block link", (): void => {
+  test.each([
+    [
+      "Task 🔁 every day 📅 2021-09-12 🆔 abc",
+      "Task 🔁 every day 📅 2021-09-14",
+    ],
+    [
+      "Task 🆔 a_b-1 ⛔ x1, y2 ⏫ 🔁 every day 📅 2021-09-12 #tag ^block-1",
+      "Task ⏫ 🔁 every day 📅 2021-09-14 #tag",
+    ],
+    [
+      "Task 📅 2021-09-12 🔁 every day ^block",
+      "Task 📅 2021-09-14 🔁 every day",
+    ],
+  ])("%s", async (input, next): Promise<void> => {
+    await testModify({
+      now: "2021-09-13",
+      customEmoji: false,
+      inputMarkdown: `- [ ] ${input}`,
+      expectedMarkdown: `- [ ] ${next}\n- [x] ${input} ✅ 2021-09-13`,
+    });
+  });
 });
 
 describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → ⏳ → 🛫)", (): void => {

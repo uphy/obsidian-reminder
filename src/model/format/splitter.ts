@@ -181,6 +181,14 @@ export class Tokens {
     this.tokens = this.tokens.filter((token) => !symbol.isSymbol(token.symbol));
   }
 
+  /** Remove what `pattern` matches in the last token. */
+  public removeAtEnd(pattern: RegExp) {
+    const last = this.tokens[this.tokens.length - 1];
+    if (last != null) {
+      last.text = last.text.replace(pattern, "");
+    }
+  }
+
   forEachTokens(consumer: (token: Token) => void) {
     this.tokens.forEach(consumer);
   }

@@ -231,6 +231,22 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   }
 
   /**
+   * The Tasks plugin gives the next occurrence no id (🆔), no dependencies
+   * (⛔) and no block link: two lines with the same one would be ambiguous.
+   */
+  cloneForNextOccurrence(): TasksPluginReminderModel {
+    const next = this.clone();
+    next.tokens.forEachTokens((token) => {
+      token.text = token.text.replace(
+        /\s*(?:🆔|⛔\uFE0F?) *[\w-]+(?: *, *[\w-]+)*/gu,
+        "",
+      );
+    });
+    next.tokens.removeAtEnd(/\s+\^[a-zA-Z0-9-]+\s*$/);
+    return next;
+  }
+
+  /**
    * Field count of the longest date format any symbol here may carry. ⏰'s
    * formats are user-configurable via `DATE_TIME_FORMATTER`, so this cannot be
    * a constant: a cap below the format's own field count would silently
