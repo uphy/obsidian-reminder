@@ -146,9 +146,16 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   getEndOfTimeTextIndex(): number {
     // get the end of the string index of due date or reminder date
     const symbol = this.resolveReminderSymbol();
-    const token = this.tokens.rangeOfSymbol(symbol, this.carriesDate(symbol));
-    if (token != null) {
-      return token.end;
+    const carriesDate = this.carriesDate(symbol);
+    const token = this.tokens.getToken(symbol, carriesDate);
+    if (token != null && carriesDate(token)) {
+      // The token may carry more after the date (see `getDate`), and a time
+      // typed there would not be read. Stop at the date itself.
+      return this.computeSpan().end;
+    }
+    const range = this.tokens.rangeOfSymbol(symbol, carriesDate);
+    if (range != null) {
+      return range.end;
     }
     return this.toMarkdown().length;
   }

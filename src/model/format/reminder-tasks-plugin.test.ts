@@ -528,6 +528,36 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
     });
   });
 
+  describe("appendReminder() puts the caret right after the date", (): void => {
+    test.each([
+      {
+        name: "markers the plugin does not tokenise follow the date",
+        line: "- [ ] Task 📅 2026-12-23 ⏫ ➕ 2026-12-20",
+        beforeCaret: "- [ ] Task 📅 2026-12-24",
+        afterCaret: " ⏫ ➕ 2026-12-20",
+      },
+      {
+        name: "a known symbol follows the date",
+        line: "- [ ] Task 📅 2026-12-23 🔁 every day",
+        beforeCaret: "- [ ] Task 📅 2026-12-24",
+        afterCaret: " 🔁 every day",
+      },
+      {
+        name: "the date ends the line",
+        line: "- [ ] Task 📅 2026-12-23",
+        beforeCaret: "- [ ] Task 📅 2026-12-24",
+        afterCaret: "",
+      },
+    ])("$name", ({ line, beforeCaret, afterCaret }): void => {
+      const inserted = new TasksPluginFormat().appendReminder(
+        line,
+        new DateTime(moment("2026-12-24"), false),
+      )!;
+      expect(inserted.insertedLine).toBe(beforeCaret + afterCaret);
+      expect(inserted.caretPosition).toBe(beforeCaret.length);
+    });
+  });
+
   describe("newReminder(): the back-filled 📅 carries only the date", (): void => {
     const time = new DateTime(moment("2099-08-30 16:45"), true);
     const newFormat = (customEmoji: boolean, fallback = false) => {
