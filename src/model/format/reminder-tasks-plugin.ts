@@ -14,12 +14,12 @@ import type { Token } from "./splitter";
 /** A block id (`^abc`), which Obsidian reads only at the end of the line. */
 const blockIdPattern = /\s+\^[a-zA-Z0-9-]+\s*$/u;
 /**
- * The Tasks plugin's `🆔 abc` and `⛔ abc,def`. Like the Tasks plugin, only
- * where another field, a tag or the end of the line follows: anywhere else
- * the emoji is part of the description.
+ * The Tasks plugin's `🆔 abc` and `⛔ abc,def`; only ⛔ takes a list. Like the
+ * Tasks plugin, only where another field, a tag or the end of the line
+ * follows: anywhere else the emoji is part of the description.
  */
 const taskIdPattern =
-  /\s*(?:🆔|⛔)\uFE0F?\s*[\w-]+(?:\s*,\s*[\w-]+)*(?=\s*(?:$|[📅📆🗓✅❌🔁⏰⏳🛫➕🔺⏫🔼🔽⏬🏁🆔⛔])|\s+#)/gu;
+  /\s*(?:🆔\uFE0F?\s*[\w-]+|⛔\uFE0F?\s*[\w-]+(?:\s*,\s*[\w-]+)*)(?=\s*(?:$|[📅📆🗓✅❌🔁⏰⏳🛫➕🔺⏫🔼🔽⏬🏁🆔⛔])|\s+#)/gu;
 
 export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly dateFormat = "YYYY-MM-DD";

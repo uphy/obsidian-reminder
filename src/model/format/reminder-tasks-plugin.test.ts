@@ -614,6 +614,12 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
         line: "Renew 🆔 card at 2^10 `🆔 abc` 🔁 every day 📅 2021-09-12 note",
         next: "Renew 🆔 card at 2^10 `🆔 abc` 🔁 every day 📅 2021-09-14 note",
       },
+      {
+        name: "but keeps a comma list after 🆔, which takes a single id",
+        customEmoji: false,
+        line: "Renew 🆔 card, visa 🔁 every day 📅 2021-09-12",
+        next: "Renew 🆔 card, visa 🔁 every day 📅 2021-09-14",
+      },
     ])("$name", async ({ customEmoji, line, next }) => {
       await testModify({
         now: "2021-09-13",
