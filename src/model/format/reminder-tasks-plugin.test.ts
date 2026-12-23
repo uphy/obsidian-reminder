@@ -524,6 +524,10 @@ describe("the next occurrence has no 🆔, ⛔ or block link", (): void => {
       "Task 🆔 abc #tag 🏁 delete ➕ 2021-09-01 ⛔ x1 🔁 every day 📅 2021-09-12",
       "Task #tag 🏁 delete ➕ 2021-09-01 🔁 every day 📅 2021-09-14",
     ],
+    [
+      "Task 🆔 abc ⌛ 2021-09-11 🔁 every day 📅 2021-09-12",
+      "Task ⌛ 2021-09-11 🔁 every day 📅 2021-09-14",
+    ],
     // Prose, not fields
     [
       "⛔ Do not skip meds 🔁 every day 📅 2021-09-12",

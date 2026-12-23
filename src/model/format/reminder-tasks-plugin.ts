@@ -16,7 +16,8 @@ const idField = String.raw`(?:🆔|⛔)\uFE0F? *[\w-]+(?: *, *[\w-]+)*`;
 const trailingFields = [
   idField,
   String.raw`[🔺⏫🔼🔽⏬]\uFE0F?`,
-  String.raw`➕\uFE0F? *\d{4}-\d{2}-\d{2}`,
+  // The Tasks plugin also reads ⌛ as a scheduled date.
+  String.raw`[➕⌛]\uFE0F? *\d{4}-\d{2}-\d{2}`,
   String.raw`🏁\uFE0F? *[a-zA-Z]+`,
   // Not a backtick: the tag would be inside a code span.
   "#[^\\s`]+(?=\\s|$)",
