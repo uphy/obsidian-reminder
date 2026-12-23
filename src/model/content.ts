@@ -1,6 +1,5 @@
 import { MarkdownDocument, modifyReminder, parseReminder } from "model/format";
 import type { ReminderEdit } from "model/format";
-import { comparableTitle } from "model/reminder";
 import type { Reminder } from "model/reminder";
 import type { DateTime } from "model/time";
 import type { Todo } from "./format/markdown";
@@ -16,6 +15,15 @@ export type ReminderTodoEdit = ReminderEdit & {
  * recurring task whose series has ended).
  */
 export type ReminderUpdateResult = "written" | "missing" | "refused";
+
+/**
+ * `title` with its runs of white space collapsed. A reminder restored from
+ * data.json keeps the title an earlier version read, which may space the gap
+ * its date left differently (`task  #tag` for `task @{2021-09-12} #tag`).
+ */
+function comparableTitle(title: string): string {
+  return title.replace(/\s+/g, " ").trim();
+}
 
 export class Content {
   private doc: MarkdownDocument;
