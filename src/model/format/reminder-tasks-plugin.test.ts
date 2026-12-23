@@ -445,6 +445,12 @@ describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void =>
         next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day",
       },
       {
+        name: "⏰ within one period of a rule that names an hour keeps its gap",
+        input:
+          "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-21 🔁 every week on Monday at 9",
+        next: "Task ⏰ 2026-12-30 09:00 ⏳ 2026-12-28 🔁 every week on Monday at 9",
+      },
+      {
         name: "⏰ a few days after 🛫, within one period, keeps its gap",
         input: "Task ⏰ 2026-12-23 09:00 🛫 2026-12-21 🔁 every week",
         next: "Task ⏰ 2026-12-30 09:00 🛫 2026-12-28 🔁 every week",
