@@ -89,6 +89,11 @@ days), and the completed line gets a `completion` field:
 - [x] Buy milk [repeat:: every week] [due:: 2025-05-17] [completion:: 2025-05-17]
 ```
 
+A rule that repeats within a day, such as `every 2 hours`, is counted from the
+reminder field (or `due`, if there is none). It needs a time there; without one,
+the next occurrence is on a later day. See [the Tasks plugin
+guide](/guide/interop-tasks.html#recurring-tasks) for the details.
+
 ## Works with the Tasks plugin's Dataview task format
 
 This is the same syntax the Tasks plugin itself writes when its own [Task

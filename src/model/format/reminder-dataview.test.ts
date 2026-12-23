@@ -352,6 +352,43 @@ describe("DataviewReminderFormat", (): void => {
       });
     });
 
+    test("recurrence: a rule that repeats within a day counts from the reminder, not from due", async () => {
+      await util.testModify({
+        inputMarkdown:
+          "- [ ] Task [repeat:: every 2 hours] [reminder:: 2026-12-24T07:28] [due:: 2026-12-24]",
+        edit: { checked: true },
+        expectedMarkdown: `- [ ] Task [repeat:: every 2 hours] [reminder:: 2026-12-24T09:28] [due:: 2026-12-24]
+- [x] Task [repeat:: every 2 hours] [reminder:: 2026-12-24T07:28] [due:: 2026-12-24] [completion:: 2026-12-24]`,
+        configFunc: (config) => {
+          config.setParameterValue(
+            ReminderFormatParameterKey.now,
+            new DateTime(moment("2026-12-24 07:29"), true),
+          );
+        },
+      });
+    });
+
+    test.each([
+      ["across midnight", "2026-12-23T23:00"],
+      ["days behind", "2026-12-01T23:00"],
+    ])(
+      "recurrence: a rule that repeats within a day puts scheduled hours before the reminder (%s)",
+      async (_name, scheduled) => {
+        await util.testModify({
+          inputMarkdown: `- [ ] Task [repeat:: every 2 hours] [scheduled:: ${scheduled}] [reminder:: 2026-12-24T01:00]`,
+          edit: { checked: true },
+          expectedMarkdown: `- [ ] Task [repeat:: every 2 hours] [scheduled:: 2026-12-24T01:00] [reminder:: 2026-12-24T03:00]
+- [x] Task [repeat:: every 2 hours] [scheduled:: ${scheduled}] [reminder:: 2026-12-24T01:00] [completion:: 2026-12-24]`,
+          configFunc: (config) => {
+            config.setParameterValue(
+              ReminderFormatParameterKey.now,
+              new DateTime(moment("2026-12-24 01:05"), true),
+            );
+          },
+        });
+      },
+    );
+
     test("recurrence: a rule with a weekday and an hour keeps scheduled on the weekday", async () => {
       await util.testModify({
         inputMarkdown:

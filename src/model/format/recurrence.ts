@@ -1,4 +1,4 @@
-import type { DateTime } from "model/time";
+import { DateTime } from "model/time";
 import type { Moment } from "moment";
 import { RRule } from "rrule";
 import type { Frequency } from "rrule";
@@ -189,4 +189,29 @@ export function nextOccurrence(
     second: rdate.getUTCSeconds(),
   });
   return next.toDate();
+}
+
+/**
+ * The next occurrence of a rule that repeats within a day (`every 2 hours`)
+ * for a `date` without a time of day.
+ *
+ * Such a date can't tell one hour from the next, so the occurrences left on
+ * the day itself, and on today, would write the same or a passed date back and
+ * the reminder would be shown again at once. The first one on a later day is
+ * the next one that can be written. The rule is counted from the start of the
+ * day, so `every 48 hours` still skips a day.
+ */
+export function nextOccurrenceOnLaterDay(
+  recurrence: string,
+  date: DateTime,
+  now: DateTime,
+): Date | undefined {
+  const isWhenDone = /\bwhen\s+done\b/i.test(recurrence);
+  const start = (isWhenDone ? now : date).moment().clone().startOf("day");
+  const latest = start.isAfter(now.moment()) ? start : now.moment();
+  return nextOccurrence(
+    recurrence.replace(/\bwhen\s+done\b/gi, ""),
+    start,
+    new DateTime(latest.clone().endOf("day"), true),
+  );
 }

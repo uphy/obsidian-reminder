@@ -40,6 +40,30 @@ const idFieldPattern = new RegExp(
  */
 const unreadTime = /^(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?(?:\s*[ap]m)?(?=\s|$)/i;
 
+const clockTime = String.raw`\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?`;
+/** `2026-9-8`, `2026/12/24`, `24.12.2026`, `2026年12月24日`. */
+const numericDate = String.raw`(?:\d{4}([-/.])\d{1,2}\1\d{1,2}|\d{1,2}([-/.])\d{1,2}\2\d{4}|\d{4}年\d{1,2}月\d{1,2}日)`;
+/**
+ * A date the user meant to write but this plugin cannot read. As with a date
+ * it can read, only the text right after the symbol counts.
+ *
+ * - A full date with a year, also as a link to a daily note or with an ISO
+ *   time, whatever follows it. `2026-12-30-notes` is a name, not a date.
+ * - A shorter value that prose may start with as well (`12/24`, `9:00`,
+ *   `tomorrow`), only when nothing but fields follows it.
+ */
+const unreadDate = new RegExp(
+  [
+    String.raw`^${numericDate}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?(?![-/.]?\w)`,
+    String.raw`^\[\[(?:[^\]|#]*/)?\d{4}([-/.])\d{1,2}\3\d{1,2}(?:[|#][^\]]*)?\]\]`,
+    `^(?:${[
+      String.raw`(?:\d{1,2}[-/]\d{1,2}(?:[-/]\d{2})?|\d{4}[-/]\d{1,2}|(?:19|20)\d{6}|today|tomorrow|yesterday)(?:\s+${clockTime})?`,
+      clockTime,
+    ].join("|")})(?=(?:\\s*(?:${trailingFields}))*\\s*$)`,
+  ].join("|"),
+  "iu",
+);
+
 export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly dateFormat = "YYYY-MM-DD";
   // The Tasks plugin itself only supports a date-only due date (📅 is
@@ -361,6 +385,31 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   }
 
   /**
+   * Prefer-predicate for writing: the token whose date is to be replaced. One
+   * with a date that can be read comes first, as that is the one shown, then
+   * one with a date that cannot (see `unreadDate`).
+   */
+  private holdsDate(symbol: Symbol): (token: Token) => boolean {
+    const carriesDate = this.carriesDate(symbol);
+    const current = this.tokens.getToken(symbol, carriesDate);
+    return current !== null && carriesDate(current)
+      ? carriesDate
+      : (token) => this.unreadDateText(symbol, token.text.trim()) !== null;
+  }
+
+  /**
+   * The date at the head of `text` that cannot be read (see `unreadDate`).
+   * Only for the dates the user picks: ✅ is stamped by Done, which must not
+   * overwrite the user's own words (`Mark ✅ today`).
+   */
+  private unreadDateText(symbol: Symbol, text: string): string | null {
+    if (!TasksPluginReminderModel.plannedDateSymbols.includes(symbol)) {
+      return null;
+    }
+    return unreadDate.exec(text)?.[0] ?? null;
+  }
+
+  /**
    * End of the last 📅/⏰/🛫/⏳ that holds text instead of a date
    * (`Check 📅 app`), or 0. It is part of the description, so a new date goes
    * after it rather than in the middle of the sentence.
@@ -376,7 +425,8 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
       if (
         symbol !== undefined &&
         token.text.trim() !== "" &&
-        !this.carriesDate(symbol)(token)
+        !this.carriesDate(symbol)(token) &&
+        !unreadDate.test(token.text.trim())
       ) {
         undatedEnd = end;
       }
@@ -439,12 +489,16 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     }
     // The token may carry more than its date, such as the Tasks plugin's ⏫ or
     // ➕ (see `getDate`). Replace the date only and keep the rest.
-    const carriesDate = this.carriesDate(symbol);
-    const current = this.tokens.getToken(symbol, carriesDate)?.text.trim();
+    const holdsDate = this.holdsDate(symbol);
+    const current = this.tokens.getToken(symbol, holdsDate)?.text.trim();
     if (current != null) {
-      const head = this.leadingDate(symbol, current);
-      if (head !== null) {
-        timeStr += current.slice(head.text.length).replace(unreadTime, "");
+      const date =
+        this.leadingDate(symbol, current)?.text ??
+        this.unreadDateText(symbol, current);
+      if (date !== null) {
+        const rest = current.slice(date.length).replace(unreadTime, "");
+        // Without a space (`2026-12-24⏫`) the new date could not be read.
+        timeStr += /^\S/.test(rest) ? ` ${rest}` : rest;
       }
     }
     this.tokens.setTokenText(
@@ -456,7 +510,7 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
       insertAt == null
         ? undefined
         : Math.max(insertAt, this.endOfUndatedText()),
-      carriesDate,
+      holdsDate,
     );
   }
 
