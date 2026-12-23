@@ -38,6 +38,11 @@ export class Symbol {
 export class Tokens {
   constructor(private tokens: Array<Token>) {}
 
+  /**
+   * Sets the text of the token `getToken()` finds. With `prefer`, a token it
+   * rejects is not overwritten unless it is blank: its text is the user's own
+   * (`buy ⏰ alarm clock`), so it counts as no token.
+   */
   public setTokenText(
     symbol: Symbol | string,
     text: string,
@@ -48,6 +53,14 @@ export class Tokens {
     prefer?: (token: Token) => boolean,
   ): Token | null {
     let token = this.getToken(symbol, prefer);
+    if (
+      token !== null &&
+      prefer != null &&
+      token.text.trim() !== "" &&
+      !prefer(token)
+    ) {
+      token = null;
+    }
     if (token === null) {
       if (!create) {
         return null;
@@ -66,46 +79,43 @@ export class Tokens {
         token.text = " " + token.text;
       }
 
-      if (this.tokens.length > 0) {
-        const lastToken = this.tokens[this.tokens.length - 1]!;
-        if (!this.isTokenEndsWithSpace(lastToken)) {
-          // last token doesn't end with space.  Append space to last token.
-          lastToken.text += " ";
-        }
+      const index =
+        insertAt == null ? this.tokens.length : this.insertionIndex(insertAt);
+      const previous = this.tokens[index - 1];
+      // The title is empty when the line starts with a symbol: there is
+      // nothing to separate from then.
+      if (
+        previous != null &&
+        previous.symbol + previous.text !== "" &&
+        !this.isTokenEndsWithSpace(previous)
+      ) {
+        previous.text += " ";
       }
-      if (insertAt == null) {
-        this.tokens.push(token);
-      } else {
-        let index = 0;
-        let insertTokenIndex = -1;
-        let tokenIndex = 0;
-        for (const t of this.tokens) {
-          // first token is the title of the reminder.
-          // we shouldn't insert before the title.
-          const end = index + t.symbol.length + t.text.length;
-          if (tokenIndex > 0) {
-            if (end > insertAt) {
-              insertTokenIndex = tokenIndex;
-              break;
-            }
-          }
-          index = end;
-          tokenIndex++;
-        }
-        if (insertTokenIndex == -1) {
-          this.tokens.push(token);
-        } else {
-          this.tokens.splice(insertTokenIndex, 0, token);
-          if (insertTokenIndex < this.tokens.length - 1) {
-            token.text = token.text + " ";
-          }
-        }
+      if (index < this.tokens.length) {
+        token.text += " ";
       }
+      this.tokens.splice(index, 0, token);
       return token;
     }
 
     this.replaceTokenText(token, text, keepSpace);
     return token;
+  }
+
+  /**
+   * Index of the token at string index `insertAt`, or the end of the tokens
+   * when there is none. Never 0: the first token is the title of the
+   * reminder, and nothing goes before it.
+   */
+  private insertionIndex(insertAt: number): number {
+    let end = 0;
+    for (const [index, token] of this.tokens.entries()) {
+      end += token.symbol.length + token.text.length;
+      if (index > 0 && end > insertAt) {
+        return index;
+      }
+    }
+    return this.tokens.length;
   }
 
   public length() {
@@ -179,6 +189,14 @@ export class Tokens {
 
   public removeToken(symbol: Symbol) {
     this.tokens = this.tokens.filter((token) => !symbol.isSymbol(token.symbol));
+  }
+
+  /** Remove what `pattern` matches in the last token. */
+  public removeAtEnd(pattern: RegExp) {
+    const last = this.tokens[this.tokens.length - 1];
+    if (last != null) {
+      last.text = last.text.replace(pattern, "");
+    }
   }
 
   forEachTokens(consumer: (token: Token) => void) {

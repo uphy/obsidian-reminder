@@ -47,7 +47,20 @@ Reminder plugin also supports this feature.
 
 When you [toggle checklist status](/guide/set-reminders.html#toggle-checklist-status), next recurring task will be created.
 
-The next occurrence keeps the original weekday or day of the month from the due date (or the reminder date when no due date is present), shifting any separate `⏰` reminder date by the same offset. Append `when done` to the rule (e.g. `🔁 every week when done`) to compute the next occurrence from the completion date instead.
+The next occurrence keeps the original weekday or day of the month from the due date (📅). Without a due date it is counted from the scheduled date (⏳), then the start date (🛫), then the `⏰` reminder date. All the other dates on the line move by the same number of days, so the gaps between them stay the same:
+
+```markdown
+- [ ] Task 🔁 every week 🛫 2021-09-20 ⏳ 2021-09-22 📅 2021-09-23
+- [x] Task 🔁 every week 🛫 2021-09-13 ⏳ 2021-09-15 📅 2021-09-16 ✅ 2021-09-16
+```
+
+When there is no due date, a rule that repeats within a day, such as `every 2 hours`, is counted from the `⏰` time. A rule that names a time, such as `every day at 9`, is counted from the `⏰` time only when `⏰` is on the same day as the scheduled date (or the start date, if there is no scheduled date), or when the line has neither.
+
+If there is no due date and `⏰` has already moved on to a later occurrence than ⏳ or 🛫, for example after snoozing a daily task for several days, the next occurrence is counted from `⏰` and the other dates catch up with it.
+
+As in the Tasks Plugin, the next occurrence gets no 🆔, no ⛔ and no block link.
+
+Append `when done` to the rule (e.g. `🔁 every week when done`) to compute the next occurrence from the completion date instead.
 
 ## Custom statuses
 
@@ -87,14 +100,6 @@ Unlike 📅, the ⏰ date follows your [date and time format](/guide/set-reminde
 You can change date/time format. See [Date Time Format](/guide/set-reminders.html#date-time-format).
 :::
 
-::: warning
-You can't insert any characters other than date/time between ⏰ and 📅.
-
-- (OK) `- [ ] Task ⏰ 2021-09-16 📅 2021-09-17`
-- (NG) `- [ ] Task ⏰ 2021-09-16 #Tag 📅 2021-09-17`
-
-:::
-
 ### Where ⏰ is inserted
 
 When you add a reminder to a task that has no ⏰ yet (for example by picking
@@ -119,6 +124,13 @@ Picking 2021-09-16 10:00 for `- [ ] Task` gives:
 
 ```markdown
 - [ ] Task ⏰ 2021-09-16 10:00 📅 2021-09-16
+```
+
+A ⏰ without 📅 is updated in place, and 📅 goes at the end of the line. Picking
+the same time for `- [ ] Task ⏰ 2021-09-10 #tag` gives:
+
+```markdown
+- [ ] Task ⏰ 2021-09-16 10:00 #tag 📅 2021-09-16
 ```
 
 The time stays on ⏰, because the Tasks Plugin can't read a time after 📅.

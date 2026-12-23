@@ -50,8 +50,7 @@ const KEY_COMPLETION = "completion";
 const KEY_REPEAT = "repeat";
 const KEY_SCHEDULED = "scheduled";
 const KEY_START = "start";
-// Recognized-but-unused fields: kept out of the title (like the other
-// recognized fields), but otherwise not read or written by this format.
+// Fields this format knows. They are kept out of the title.
 const RECOGNIZED_KEYS = [
   KEY_DUE,
   KEY_COMPLETION,
@@ -156,15 +155,27 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
   }
 
   getDueDate(): DateTime | null {
-    const field = this.firstField(KEY_DUE);
-    if (field == null) {
-      return null;
-    }
-    return parseValue(field.value);
+    return this.getDate(KEY_DUE);
   }
 
   setDueDate(time: DateTime): void {
     this.setFieldValue(KEY_DUE, formatValue(time));
+  }
+
+  getScheduledDate(): DateTime | null {
+    return this.getDate(KEY_SCHEDULED);
+  }
+
+  setScheduledDate(time: DateTime): void {
+    this.setFieldValue(KEY_SCHEDULED, formatValue(time));
+  }
+
+  getStartDate(): DateTime | null {
+    return this.getDate(KEY_START);
+  }
+
+  setStartDate(time: DateTime): void {
+    this.setFieldValue(KEY_START, formatValue(time));
   }
 
   getRecurrence(): string | null {
@@ -173,11 +184,7 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
   }
 
   getDoneDate(): DateTime | null {
-    const field = this.firstField(KEY_COMPLETION);
-    if (field == null) {
-      return null;
-    }
-    return parseValue(field.value);
+    return this.getDate(KEY_COMPLETION);
   }
 
   setDoneDate(time: DateTime | string | undefined): void {
@@ -220,6 +227,18 @@ export class DataviewReminderModel implements TasksLikeReminderModel {
       this.removeTags,
       this.globalFilter,
     );
+  }
+
+  cloneForNextOccurrence(): DataviewReminderModel {
+    return this.clone();
+  }
+
+  private getDate(key: string): DateTime | null {
+    const field = this.firstField(key);
+    if (field == null) {
+      return null;
+    }
+    return parseValue(field.value);
   }
 
   private setFieldValue(key: string, newValue: string): void {

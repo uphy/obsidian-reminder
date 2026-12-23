@@ -11,6 +11,35 @@ import type { TasksLikeReminderModel } from "./reminder-tasks-like";
 import { Symbol, Tokens, splitBySymbol } from "./splitter";
 import type { Token } from "./splitter";
 
+/** `🆔 abc` or `⛔ abc,def`. Only ⛔ takes a list. */
+const idField = String.raw`(?:🆔\uFE0F? *[\w-]+|⛔\uFE0F? *[\w-]+(?: *, *[\w-]+)*)`;
+/** What the Tasks plugin allows after a field, besides this plugin's symbols. */
+const trailingFields = [
+  idField,
+  String.raw`[🔺⏫🔼🔽⏬]\uFE0F?`,
+  // The Tasks plugin also reads ⌛ as a scheduled date.
+  String.raw`[➕⌛]\uFE0F? *\d{4}-\d{2}-\d{2}`,
+  String.raw`🏁\uFE0F? *[a-zA-Z]+`,
+  // Not a backtick: the tag would be inside a code span.
+  "#[^\\s`]+(?=\\s|$)",
+  String.raw`\^[a-zA-Z0-9-]+\s*$`,
+].join("|");
+/**
+ * A 🆔 or ⛔ field. The Tasks plugin reads fields from the end of the line, so
+ * a marker with prose after it (`⛔ Do not skip`) or inside a code span is part
+ * of the description, not a field.
+ */
+const idFieldPattern = new RegExp(
+  String.raw`\s*${idField}(?=(?:\s*(?:${trailingFields}))*\s*$)`,
+  "gu",
+);
+
+/**
+ * A time after a date that was not read as part of it (`2021-09-08 9:00`, or
+ * the PM of `2021-09-08 10:00 PM`). It belongs to the date being replaced.
+ */
+const unreadTime = /^(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?(?:\s*[ap]m)?(?=\s|$)/i;
+
 export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly dateFormat = "YYYY-MM-DD";
   // The Tasks plugin itself only supports a date-only due date (📅 is
@@ -26,6 +55,12 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly symbolReminder = Symbol.ofChar("⏰");
   private static readonly symbolScheduled = Symbol.ofChar("⏳");
   private static readonly symbolStart = Symbol.ofChar("🛫");
+  private static readonly plannedDateSymbols = [
+    TasksPluginReminderModel.symbolDueDate,
+    TasksPluginReminderModel.symbolReminder,
+    TasksPluginReminderModel.symbolStart,
+    TasksPluginReminderModel.symbolScheduled,
+  ];
   private static readonly allSymbols = [
     TasksPluginReminderModel.symbolDueDate,
     TasksPluginReminderModel.symbolDoneDate,
@@ -83,6 +118,18 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   setDueDate(time: DateTime): void {
     this.setDate(TasksPluginReminderModel.symbolDueDate, time);
   }
+  getScheduledDate(): DateTime | null {
+    return this.getDate(TasksPluginReminderModel.symbolScheduled);
+  }
+  setScheduledDate(time: DateTime): void {
+    this.setDate(TasksPluginReminderModel.symbolScheduled, time);
+  }
+  getStartDate(): DateTime | null {
+    return this.getDate(TasksPluginReminderModel.symbolStart);
+  }
+  setStartDate(time: DateTime): void {
+    this.setDate(TasksPluginReminderModel.symbolStart, time);
+  }
   setRawTime(rawTime: string): boolean {
     this.setDate(this.writeReminderSymbol(), rawTime);
     return true;
@@ -133,12 +180,14 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
 
   getEndOfTimeTextIndex(): number {
     // get the end of the string index of due date or reminder date
-    const symbol = this.resolveReminderSymbol();
-    const token = this.tokens.rangeOfSymbol(symbol, this.carriesDate(symbol));
-    if (token != null) {
-      return token.end;
+    const markdown = this.toMarkdown();
+    if (this.tokens.getToken(this.resolveReminderSymbol()) === null) {
+      return markdown.length;
     }
-    return this.toMarkdown().length;
+    // The token may go on after the date, so end at the date and its space.
+    const { end } = this.computeSpan();
+    const rest = markdown.slice(end);
+    return end + rest.length - rest.trimStart().length;
   }
 
   computeSpan(): { start: number; end: number } {
@@ -156,14 +205,13 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     // compares spans to tell whether two formats read the same text.
     const leadingSpace = token.text.length - token.text.trimStart().length;
     const value = token.text.slice(leadingSpace);
-    for (const candidate of TasksPluginReminderModel.leadingCandidates(value)) {
-      if (this.parseExactDate(symbol, candidate) !== null) {
-        return {
-          start: range.start,
-          end:
-            range.start + token.symbol.length + leadingSpace + candidate.length,
-        };
-      }
+    const head = this.leadingDate(symbol, value);
+    if (head !== null) {
+      return {
+        start: range.start,
+        end:
+          range.start + token.symbol.length + leadingSpace + head.text.length,
+      };
     }
     // No date (e.g. a raw time was written): cover the whole token, trimmed
     // of the trailing separator space that belongs before the *next* token
@@ -177,10 +225,6 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
 
   toMarkdown(): string {
     return this.tokens.join();
-  }
-
-  setTitle(description: string) {
-    this.tokens.setTokenText("", description, true, true);
   }
 
   getDoneDate(): DateTime | null {
@@ -210,6 +254,20 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
       this.useDueDateFallback,
       this.globalFilter,
     );
+  }
+
+  /**
+   * The Tasks plugin gives the next occurrence no id (🆔), no dependencies
+   * (⛔) and no block link: two lines with the same one would be ambiguous.
+   * A 🆔 or ⛔ written in the title's prose stays.
+   */
+  cloneForNextOccurrence(): TasksPluginReminderModel {
+    const next = this.clone();
+    next.tokens.forEachTokens((token) => {
+      token.text = token.text.replace(idFieldPattern, "");
+    });
+    next.tokens.removeAtEnd(/\s+\^[a-zA-Z0-9-]+\s*$/);
+    return next;
   }
 
   /**
@@ -271,12 +329,18 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     if (dateText === null) {
       return null;
     }
-    for (const candidate of TasksPluginReminderModel.leadingCandidates(
-      dateText,
-    )) {
-      const parsed = this.parseExactDate(symbol, candidate);
-      if (parsed !== null) {
-        return parsed;
+    return this.leadingDate(symbol, dateText)?.date ?? null;
+  }
+
+  /** The date at the head of `text`, with the exact text it was read from. */
+  private leadingDate(
+    symbol: Symbol,
+    text: string,
+  ): { text: string; date: DateTime } | null {
+    for (const candidate of TasksPluginReminderModel.leadingCandidates(text)) {
+      const date = this.parseExactDate(symbol, candidate);
+      if (date !== null) {
+        return { text: candidate, date };
       }
     }
     return null;
@@ -292,16 +356,32 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
    */
   private carriesDate(symbol: Symbol): (token: Token) => boolean {
     return (token) => {
-      const text = token.text.replace(/^\s*(.*?)\s*$/, "$1");
-      for (const candidate of TasksPluginReminderModel.leadingCandidates(
-        text,
-      )) {
-        if (this.parseExactDate(symbol, candidate) !== null) {
-          return true;
-        }
-      }
-      return false;
+      return this.leadingDate(symbol, token.text.trim()) !== null;
     };
+  }
+
+  /**
+   * End of the last 📅/⏰/🛫/⏳ that holds text instead of a date
+   * (`Check 📅 app`), or 0. It is part of the description, so a new date goes
+   * after it rather than in the middle of the sentence.
+   */
+  private endOfUndatedText(): number {
+    let end = 0;
+    let undatedEnd = 0;
+    this.tokens.forEachTokens((token) => {
+      end += token.symbol.length + token.text.length;
+      const symbol = TasksPluginReminderModel.plannedDateSymbols.find((s) =>
+        s.isSymbol(token.symbol),
+      );
+      if (
+        symbol !== undefined &&
+        token.text.trim() !== "" &&
+        !this.carriesDate(symbol)(token)
+      ) {
+        undatedEnd = end;
+      }
+    });
+    return undatedEnd;
   }
 
   private parseExactDate(symbol: Symbol, text: string): DateTime | null {
@@ -357,14 +437,26 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     } else {
       timeStr = time;
     }
+    // The token may carry more than its date, such as the Tasks plugin's ⏫ or
+    // ➕ (see `getDate`). Replace the date only and keep the rest.
+    const carriesDate = this.carriesDate(symbol);
+    const current = this.tokens.getToken(symbol, carriesDate)?.text.trim();
+    if (current != null) {
+      const head = this.leadingDate(symbol, current);
+      if (head !== null) {
+        timeStr += current.slice(head.text.length).replace(unreadTime, "");
+      }
+    }
     this.tokens.setTokenText(
       symbol,
       timeStr,
       true,
       true,
       this.shouldSplitBetweenSymbolAndText(),
-      insertAt,
-      this.carriesDate(symbol),
+      insertAt == null
+        ? undefined
+        : Math.max(insertAt, this.endOfUndatedText()),
+      carriesDate,
     );
   }
 
@@ -481,7 +573,6 @@ export class TasksPluginFormat extends TasksLikeReminderFormat<TasksPluginRemind
       // `📅 YYYY-MM-DD HH:mm` (nor anything after it on the line).
       parsed.setDueDate(time.clone(false));
     }
-    parsed.setTitle(title);
     return parsed;
   }
 }

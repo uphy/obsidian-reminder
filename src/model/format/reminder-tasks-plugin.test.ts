@@ -64,29 +64,39 @@ describe("TasksPluginReminderLine", (): void => {
     );
   });
   test("setDueDate() - a tag inside a code span survives a date edit", (): void => {
-    // Regression guard for the tag-preservation split (#311): the date edit
-    // rewrites the whole 📅 token text, so the tag must have been split out of
-    // that token even when it sits inside a code span. (The opening backtick
-    // being dropped is a pre-existing replaceTokenText() quirk, not part of
-    // what this test guards.)
+    // Regression guard for the tag-preservation split (#311): the tag is
+    // split out of the 📅 token even when it sits inside a code span, and the
+    // backtick that stays in the token is kept along with it.
     const parsed = TasksPluginReminderModel.parse(
       "Task 📅 2021-09-08 ` #mytag ` done",
     );
     parsed.setDueDate(new DateTime(moment("2026-09-01"), false));
-    expect(parsed.toMarkdown()).toBe("Task 📅 2026-09-01 #mytag ` done");
+    expect(parsed.toMarkdown()).toBe("Task 📅 2026-09-01 ` #mytag ` done");
   });
-  test("setTitle()", (): void => {
+  test("a date edit replaces the date only, not the markers after it", (): void => {
+    // ⏫ and ➕ are not split into tokens of their own, so they are part of the
+    // text of the date before them.
     const parsed = TasksPluginReminderModel.parse(
-      "this is a title 🔁 every hour 📅 2021-09-08 ✅ 2021-08-31",
+      "Task ⏰ 2021-09-07 09:00 ⏫ 🛫 2021-09-05 ➕ 2021-09-01 ⏳ 2021-09-06 🔽 📅 2021-09-08 ^block",
+      true,
     );
-    parsed.setTitle("ABC");
-    expect(parsed.getTitle()).toBe("ABC");
+    parsed.setTime(new DateTime(moment("2021-10-07 10:00"), true));
+    parsed.setStartDate(new DateTime(moment("2021-10-05"), false));
+    parsed.setScheduledDate(new DateTime(moment("2021-10-06"), false));
+    parsed.setDueDate(new DateTime(moment("2021-10-08"), false));
     expect(parsed.toMarkdown()).toBe(
-      "ABC 🔁 every hour 📅 2021-09-08 ✅ 2021-08-31",
+      "Task ⏰ 2021-10-07 10:00 ⏫ 🛫 2021-10-05 ➕ 2021-09-01 ⏳ 2021-10-06 🔽 📅 2021-10-08 ^block",
     );
-    const span = parsed.computeSpan();
-    expect(span.start).toBe(18);
-    expect(span.end).toBe(31);
+  });
+  test.each([
+    ["Task 📅 2021-09-08 9:00 ⏫", "Task 📅 2021-10-08 15:00 ⏫"],
+    ["Task 📅 2021-09-08 10:00 PM", "Task 📅 2021-10-08 15:00"],
+    ["Task 📅 2021-09-08 9:00pm ⏫", "Task 📅 2021-10-08 15:00 ⏫"],
+    ["Task 📅 2021-09-08 10 apples", "Task 📅 2021-10-08 15:00 10 apples"],
+  ])("a time that was not read goes with its date: %s", (line, expected) => {
+    const parsed = TasksPluginReminderModel.parse(line);
+    parsed.setTime(new DateTime(moment("2021-10-08 15:00"), true));
+    expect(parsed.toMarkdown()).toBe(expected);
   });
   test("setTime() - date", (): void => {
     const parsed = TasksPluginReminderModel.parse(
@@ -298,6 +308,250 @@ describe("TasksPluginReminderLine", (): void => {
   });
 });
 
+describe("recurrence moves ⏳ and 🛫 along with the other dates", (): void => {
+  test.each<{
+    name: string;
+    now: string;
+    customEmoji: boolean;
+    dueDateFallback?: boolean;
+    input: string;
+    next: string;
+  }>([
+    {
+      name: "📅 is the reference, and every gap is kept",
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      input:
+        "Task ⏰ 2026-12-22 09:00 🛫 2026-12-19 ⏳ 2026-12-21 📅 2026-12-23 🔁 every week",
+      next: "Task ⏰ 2026-12-29 09:00 🛫 2026-12-26 ⏳ 2026-12-28 📅 2026-12-30 🔁 every week",
+    },
+    {
+      name: "without a separate reminder date",
+      now: "2026-12-23 10:00",
+      customEmoji: false,
+      input: "Task 🔁 every day 🛫 2026-12-20 ⏳ 2026-12-21 📅 2026-12-23",
+      next: "Task 🔁 every day 🛫 2026-12-21 ⏳ 2026-12-22 📅 2026-12-24",
+    },
+    {
+      name: "'when done' counts 📅 from the completion date",
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      input:
+        "Task ⏰ 2026-12-14 09:00 🛫 2026-12-10 ⏳ 2026-12-12 📅 2026-12-15 🔁 every week when done",
+      next: "Task ⏰ 2026-12-29 09:00 🛫 2026-12-25 ⏳ 2026-12-27 📅 2026-12-30 🔁 every week when done",
+    },
+    {
+      name: "the gaps are kept in days when 📅 is clamped to the end of a month",
+      now: "2026-01-31 10:00",
+      customEmoji: true,
+      input: "Task ⏰ 2026-01-30 🛫 2026-01-24 📅 2026-01-31 🔁 every month",
+      next: "Task ⏰ 2026-02-27 🛫 2026-02-21 📅 2026-02-28 🔁 every month",
+    },
+    {
+      name: "without 📅, ⏳ is the reference rather than 🛫 or ⏰",
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+      input:
+        "Task ⏰ 2026-12-18 09:00 🛫 2026-12-19 ⏳ 2026-12-21 🔁 every week on Monday",
+      next: "Task ⏰ 2026-12-25 09:00 🛫 2026-12-26 ⏳ 2026-12-28 🔁 every week on Monday",
+    },
+    {
+      name: "without 📅 and ⏳, 🛫 is the reference rather than ⏰",
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-22 09:00 🛫 2026-12-21 🔁 every week on Monday",
+      next: "Task ⏰ 2026-12-29 09:00 🛫 2026-12-28 🔁 every week on Monday",
+    },
+    {
+      name: "a rule that repeats within a day counts from ⏰, which has the time",
+      now: "2026-12-23 23:10",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-23 10:00 ⏳ 2026-12-23 🔁 every 2 hours",
+      next: "Task ⏰ 2026-12-24 00:00 ⏳ 2026-12-24 🔁 every 2 hours",
+    },
+    {
+      name: "a rule with a time of day counts from ⏰, not from the start of the ⏳ day",
+      now: "2026-12-23 09:05",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-23 🔁 every day at 9",
+      next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day at 9",
+    },
+    {
+      name: "a rule with a weekday and an hour keeps ⏳ on the weekday when ⏰ is on another day",
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+      input:
+        "Task ⏰ 2026-12-18 09:00 ⏳ 2026-12-21 🔁 every week on Monday at 9",
+      next: "Task ⏰ 2026-12-25 09:00 ⏳ 2026-12-28 🔁 every week on Monday at 9",
+    },
+    {
+      name: "a rule with an hour moves past the ⏳ day when ⏰ is on another day",
+      now: "2026-12-23 08:00",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-22 09:00 ⏳ 2026-12-23 🔁 every day at 9",
+      next: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-24 🔁 every day at 9",
+    },
+    {
+      name: "a rule with two hours moves ⏰ to the later hour of the same day",
+      now: "2026-12-23 09:05",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-23 🔁 every day at 9 and 17",
+      next: "Task ⏰ 2026-12-23 17:00 ⏳ 2026-12-23 🔁 every day at 9 and 17",
+    },
+    {
+      name: "a rule with an hour moves past a 📅 without a time",
+      now: "2026-12-23 09:05",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-12-23 09:00 📅 2026-12-23 🔁 every day at 9",
+      next: "Task ⏰ 2026-12-24 09:00 📅 2026-12-24 🔁 every day at 9",
+    },
+    ...[
+      {
+        name: "a ⏳ left behind by earlier versions catches up with ⏰",
+        input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-01 🔁 every day",
+        next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day",
+      },
+      {
+        name: "🛫 keeps its gap to a ⏳ that catches up",
+        input:
+          "Task ⏰ 2026-12-23 09:00 🛫 2026-11-29 ⏳ 2026-12-01 🔁 every day",
+        next: "Task ⏰ 2026-12-24 09:00 🛫 2026-12-22 ⏳ 2026-12-24 🔁 every day",
+      },
+      {
+        name: "a ⏳ left behind with 'when done' catches up too",
+        input:
+          "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-01 🔁 every 3 days when done",
+        next: "Task ⏰ 2026-12-26 09:00 ⏳ 2026-12-26 🔁 every 3 days when done",
+      },
+      {
+        name: "a ⏳ left behind with a rule that names an hour catches up too",
+        input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-01 🔁 every day at 9",
+        next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day at 9",
+      },
+      {
+        name: "⏰ exactly on the occurrence after ⏳ has overtaken it",
+        input: "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-22 🔁 every day",
+        next: "Task ⏰ 2026-12-24 09:00 ⏳ 2026-12-24 🔁 every day",
+      },
+      {
+        name: "⏰ within one period of a rule that names an hour keeps its gap",
+        input:
+          "Task ⏰ 2026-12-23 09:00 ⏳ 2026-12-21 🔁 every week on Monday at 9",
+        next: "Task ⏰ 2026-12-30 09:00 ⏳ 2026-12-28 🔁 every week on Monday at 9",
+      },
+      {
+        name: "⏰ a few days after 🛫, within one period, keeps its gap",
+        input: "Task ⏰ 2026-12-23 09:00 🛫 2026-12-21 🔁 every week",
+        next: "Task ⏰ 2026-12-30 09:00 🛫 2026-12-28 🔁 every week",
+      },
+    ].map((c) => ({
+      ...c,
+      now: "2026-12-23 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+    })),
+    // The next two only tell something in a zone that skips midnight, e.g.
+    // under `TZ=America/Santiago`, where 2026-09-06 starts at 01:00.
+    {
+      name: "⏰ on a day without a midnight has not overtaken ⏳",
+      now: "2026-09-06 10:00",
+      customEmoji: true,
+      dueDateFallback: true,
+      input: "Task ⏰ 2026-09-06 09:00 ⏳ 2026-08-31 🔁 every week",
+      next: "Task ⏰ 2026-09-13 09:00 ⏳ 2026-09-07 🔁 every week",
+    },
+    {
+      name: "a day without a midnight counts as a whole day",
+      now: "2026-09-06 10:00",
+      customEmoji: true,
+      dueDateFallback: false,
+      input: "Task ⏰ 2026-09-05 09:00 📅 2026-09-06 🔁 every day",
+      next: "Task ⏰ 2026-09-06 09:00 📅 2026-09-07 🔁 every day",
+    },
+    {
+      name: "a ⏳ with no date of its own is left alone",
+      now: "2026-12-23 10:00",
+      customEmoji: false,
+      input: "Task 🔁 every day ⏳ someday 📅 2026-12-23",
+      next: "Task 🔁 every day ⏳ someday 📅 2026-12-24",
+    },
+  ])(
+    "$name",
+    async ({
+      now,
+      customEmoji,
+      dueDateFallback,
+      input,
+      next,
+    }): Promise<void> => {
+      await testModify({
+        now,
+        customEmoji,
+        dueDateFallback: dueDateFallback ?? false,
+        inputMarkdown: `- [ ] ${input}`,
+        expectedMarkdown: `- [ ] ${next}\n- [x] ${input} ✅ ${now.slice(0, 10)}`,
+      });
+    },
+  );
+});
+
+describe("the next occurrence has no 🆔, ⛔ or block link", (): void => {
+  test.each([
+    [
+      "Task 🔁 every day 📅 2021-09-12 🆔 abc",
+      "Task 🔁 every day 📅 2021-09-14",
+    ],
+    [
+      "Task 🆔 a_b-1 ⛔ x1, y2 ⏫ 🔁 every day 📅 2021-09-12 #tag ^block-1",
+      "Task ⏫ 🔁 every day 📅 2021-09-14 #tag",
+    ],
+    [
+      "Task 📅 2021-09-12 🔁 every day ^block",
+      "Task 📅 2021-09-14 🔁 every day",
+    ],
+    [
+      "Task 🆔 abc #tag 🏁 delete ➕ 2021-09-01 ⛔ x1 🔁 every day 📅 2021-09-12",
+      "Task #tag 🏁 delete ➕ 2021-09-01 🔁 every day 📅 2021-09-14",
+    ],
+    [
+      "Task 🆔 abc ⌛ 2021-09-11 🔁 every day 📅 2021-09-12",
+      "Task ⌛ 2021-09-11 🔁 every day 📅 2021-09-14",
+    ],
+    // Prose, not fields
+    [
+      "⛔ Do not skip meds 🔁 every day 📅 2021-09-12",
+      "⛔ Do not skip meds 🔁 every day 📅 2021-09-14",
+    ],
+    [
+      "Read `🆔 abc` docs 🔁 every day 📅 2021-09-12",
+      "Read `🆔 abc` docs 🔁 every day 📅 2021-09-14",
+    ],
+    [
+      "Read `🆔 abc` 🔁 every day 📅 2021-09-12",
+      "Read `🆔 abc` 🔁 every day 📅 2021-09-14",
+    ],
+    [
+      "Read `🆔 abc #tag` 🔁 every day 📅 2021-09-12",
+      "Read `🆔 abc #tag` 🔁 every day 📅 2021-09-14",
+    ],
+  ])("%s", async (input, next): Promise<void> => {
+    await testModify({
+      now: "2021-09-13",
+      customEmoji: false,
+      inputMarkdown: `- [ ] ${input}`,
+      expectedMarkdown: `- [ ] ${next}\n- [x] ${input} ✅ 2021-09-13`,
+    });
+  });
+});
+
 describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → ⏳ → 🛫)", (): void => {
   test("fallback off, custom emoji off: reads 📅 regardless of ⏰/⏳/🛫 presence", (): void => {
     const spans = parseLine(
@@ -423,6 +677,36 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
     });
   });
 
+  describe("appendReminder() puts the caret after the date", (): void => {
+    test.each([
+      {
+        name: "markers the plugin does not tokenise follow the date",
+        line: "- [ ] Task 📅 2026-12-23 ⏫ ➕ 2026-12-20",
+        beforeCaret: "- [ ] Task 📅 2026-12-24 ",
+        afterCaret: "⏫ ➕ 2026-12-20",
+      },
+      {
+        name: "a known symbol follows the date",
+        line: "- [ ] Task 📅 2026-12-23 🔁 every day",
+        beforeCaret: "- [ ] Task 📅 2026-12-24 ",
+        afterCaret: "🔁 every day",
+      },
+      {
+        name: "the date ends the line",
+        line: "- [ ] Task 📅 2026-12-23",
+        beforeCaret: "- [ ] Task 📅 2026-12-24",
+        afterCaret: "",
+      },
+    ])("$name", ({ line, beforeCaret, afterCaret }): void => {
+      const inserted = new TasksPluginFormat().appendReminder(
+        line,
+        new DateTime(moment("2026-12-24"), false),
+      )!;
+      expect(inserted.insertedLine).toBe(beforeCaret + afterCaret);
+      expect(inserted.caretPosition).toBe(beforeCaret.length);
+    });
+  });
+
   describe("newReminder(): the back-filled 📅 carries only the date", (): void => {
     const time = new DateTime(moment("2099-08-30 16:45"), true);
     const newFormat = (customEmoji: boolean, fallback = false) => {
@@ -476,6 +760,95 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
       expect(inserted!.insertedLine).toBe("- [ ] Task 📅 2099-08-30 16:45");
     });
 
+    test.each([
+      {
+        name: "a line with ⏰ but no 📅 gets the new date in place, and 📅",
+        customEmoji: true,
+        line: "Task ⏰ 2099-08-01",
+        expected: "Task ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      },
+      {
+        name: "a line with ⏰ and a tag keeps one of each",
+        customEmoji: true,
+        line: "Task ⏰ 2099-08-01 09:00 #tag",
+        expected: "Task ⏰ 2099-08-30 16:45 #tag 📅 2099-08-30",
+      },
+      {
+        name: "custom emoji off: ⏰ is not the reminder, so it stays",
+        customEmoji: false,
+        line: "Task ⏰ 2099-08-01 #tag",
+        expected: "Task ⏰ 2099-08-01 #tag 📅 2099-08-30 16:45",
+      },
+      {
+        name: "a line with only ⏳ keeps one ⏳ and one tag",
+        customEmoji: true,
+        line: "Task ⏳ 2099-08-01 #tag",
+        expected: "Task ⏰ 2099-08-30 16:45 ⏳ 2099-08-01 #tag 📅 2099-08-30",
+      },
+      {
+        name: "a line whose last field is 🔁 gets no space at its end",
+        customEmoji: true,
+        line: "Task 📅 2099-08-31 🔁 every week",
+        expected: "Task ⏰ 2099-08-30 16:45 📅 2099-08-31 🔁 every week",
+      },
+      {
+        name: "a line without a space before 📅 gets one before ⏰",
+        customEmoji: true,
+        line: "Task📅 2099-08-31",
+        expected: "Task ⏰ 2099-08-30 16:45 📅 2099-08-31",
+      },
+      {
+        name: "text after ⏰ that is not a date stays",
+        customEmoji: true,
+        line: "buy ⏰ alarm clock",
+        expected: "buy ⏰ alarm clock ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      },
+      {
+        name: "text after 📅 that is not a date stays",
+        customEmoji: true,
+        line: "Check 📅 app",
+        expected: "Check 📅 app ⏰ 2099-08-30 16:45 📅 2099-08-30",
+      },
+      {
+        name: "custom emoji off: text after 📅 that is not a date stays",
+        customEmoji: false,
+        line: "Check 📅 app",
+        expected: "Check 📅 app 📅 2099-08-30 16:45",
+      },
+      {
+        name: "what follows the replaced date stays",
+        customEmoji: true,
+        line: "Task ⏰ 2099-08-01 🔼 🆔 abc ^blk",
+        expected: "Task ⏰ 2099-08-30 16:45 🔼 🆔 abc ^blk 📅 2099-08-30",
+      },
+      {
+        name: "a line that starts with 📅 gets no space before ⏰",
+        customEmoji: true,
+        line: "📅 2099-08-31",
+        expected: "⏰ 2099-08-30 16:45 📅 2099-08-31",
+      },
+      {
+        name: "an empty task gets no space at its end",
+        customEmoji: true,
+        line: "",
+        expected: "⏰ 2099-08-30 16:45 📅 2099-08-30",
+      },
+    ])("$name", ({ customEmoji, line, expected }): void => {
+      const inserted = newFormat(customEmoji).appendReminder(
+        `- [ ] ${line}`,
+        time,
+      )!;
+      expect(inserted.insertedLine).toBe(`- [ ] ${expected}`);
+      // The caret goes right after the reminder's own date.
+      expect(inserted.insertedLine.slice(0, inserted.caretPosition)).toMatch(
+        /2099-08-30 16:45 ?$/,
+      );
+      const written = parseLine(inserted.insertedLine, { customEmoji });
+      expect(written.map((s) => s.reminder.time.toString())).toEqual([
+        "2099-08-30 16:45",
+      ]);
+    });
+
     test("custom emoji on: an existing 📅 is left as it is", (): void => {
       const inserted = newFormat(true).appendReminder(
         "- [ ] Task 📅 2099-09-01",
@@ -510,6 +883,48 @@ describe("TasksPluginReminderModel - reminder-time fallback (⏰ → 📅 → �
         dueDateFallback: false,
         inputMarkdown: "- [ ] Task ⏰ 2021-09-13 09:00 🔁 every day",
         expectedMarkdown: undefined,
+      });
+    });
+  });
+
+  describe("recurrence: the next occurrence does not take over the task's ids", (): void => {
+    test.each([
+      {
+        name: "after 📅, keeping the priority",
+        customEmoji: false,
+        line: "Task 🔁 every day 📅 2021-09-12 🔼 🆔 abc ^blk",
+        next: "Task 🔁 every day 📅 2021-09-14 🔼",
+      },
+      {
+        name: "after ⏰",
+        customEmoji: true,
+        line: "Task 🔁 every day 📅 2021-09-12 ⏰ 2021-09-12 ⛔ abc, d-e ^blk",
+        next: "Task 🔁 every day 📅 2021-09-14 ⏰ 2021-09-14",
+      },
+      {
+        name: "before the other fields and a tag",
+        customEmoji: false,
+        line: "Task 🆔 abc ⛔ def #tag 🆔 ghi 🔁 every day 📅 2021-09-12",
+        next: "Task #tag 🔁 every day 📅 2021-09-14",
+      },
+      {
+        name: "but keeps the emoji in the description",
+        customEmoji: false,
+        line: "Renew 🆔 card at 2^10 `🆔 abc` 🔁 every day 📅 2021-09-12 note",
+        next: "Renew 🆔 card at 2^10 `🆔 abc` 🔁 every day 📅 2021-09-14 note",
+      },
+      {
+        name: "but keeps a comma list after 🆔, which takes a single id",
+        customEmoji: false,
+        line: "Renew 🆔 card, visa 🔁 every day 📅 2021-09-12",
+        next: "Renew 🆔 card, visa 🔁 every day 📅 2021-09-14",
+      },
+    ])("$name", async ({ customEmoji, line, next }) => {
+      await testModify({
+        now: "2021-09-13",
+        customEmoji,
+        inputMarkdown: `- [ ] ${line}`,
+        expectedMarkdown: `- [ ] ${next}\n- [x] ${line} ✅ 2021-09-13`,
       });
     });
   });
@@ -779,11 +1194,11 @@ describe("TasksPluginReminderModel - duplicated symbol: the dated token wins", (
     );
     expect(parsed.getDueDate()!.toString()).toBe("2026-08-20");
   });
-  test("no dated token: falls back to the first match (historical behavior)", (): void => {
+  test("no dated token: the date gets a token of its own, the prose stays", (): void => {
     const parsed = TasksPluginReminderModel.parse("talk about the 📅 emoji");
     expect(parsed.getDueDate()).toBe(null);
     parsed.setDueDate(new DateTime(moment("2026-09-01"), false));
-    expect(parsed.toMarkdown()).toBe("talk about the 📅 2026-09-01");
+    expect(parsed.toMarkdown()).toBe("talk about the 📅 emoji 📅 2026-09-01");
   });
   test("rewriting the date targets the dated token, not the prose one", (): void => {
     const parsed = TasksPluginReminderModel.parse(
@@ -988,9 +1403,8 @@ describe("task statuses follow the registry (scenarios 2 and 3)", (): void => {
       dueDateFallback: true,
       statuses,
       inputMarkdown: "- [w] chores 🔁 every day ⏳ 2026-08-17",
-      // The ⏰/⏳ handling is the plugin's existing custom-emoji recurrence
-      // semantics; this test pins only the status symbols: [ ] next, [v] done.
-      expectedMarkdown: `- [ ] chores ⏰ 2026-08-19 🔁 every day ⏳ 2026-08-17 
+      // This test is about the status symbols: [ ] next, [v] done.
+      expectedMarkdown: `- [ ] chores ⏰ 2026-08-19 🔁 every day ⏳ 2026-08-19
 - [v] chores 🔁 every day ⏳ 2026-08-17 ✅ 2026-08-18`,
     });
   });
