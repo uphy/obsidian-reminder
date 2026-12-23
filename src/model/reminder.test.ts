@@ -28,16 +28,6 @@ describe("Reminder", (): void => {
     expect(reminder.isNote()).toBe(false);
   });
 
-  test("the notification key of a line reminder ignores the title's spacing", (): void => {
-    const line = (title: string, time = "2021-09-08 10:00"): Reminder =>
-      Reminder.ofLine("file.md", title, DateTime.parse(time), 0, false);
-    const shown = line("task   #tag").notificationKey();
-
-    expect(line("task #tag").notificationKey()).toBe(shown);
-    expect(line("other #tag").notificationKey()).not.toBe(shown);
-    expect(line("task #tag", "2021-09-09").notificationKey()).not.toBe(shown);
-  });
-
   test("the key of a note reminder separates properties and ignores the title", (): void => {
     const time = DateTime.parse("2021-09-08");
     const note = (key: string, title: string): Reminder =>
@@ -50,7 +40,6 @@ describe("Reminder", (): void => {
 
     expect(note("a", "title").key()).not.toBe(note("b", "title").key());
     expect(note("a", "title").key()).toBe(note("a", "another").key());
-    expect(note("a", "title").notificationKey()).toBe(note("a", "title").key());
     expect(note("a", "title").row()).toBeUndefined();
     expect(note("a", "title").isNote()).toBe(true);
   });
@@ -385,7 +374,7 @@ describe("Reminders#replaceFile()", (): void => {
     expect(reminders.reminders[0]?.muteNotification).toBe(true);
   });
 
-  test("a line reminder whose title only changed its spacing stays muted, and its notification open", (): void => {
+  test("a line reminder whose title only changed its spacing stays muted", (): void => {
     // Earlier versions saved the gap a Kanban date left in the title.
     const reminders = new Reminders(() => {});
     const original = makeReminder("task   #tag", "2021-09-08 10:00");
@@ -397,9 +386,6 @@ describe("Reminders#replaceFile()", (): void => {
     ]);
 
     expect(reminders.reminders[0]?.muteNotification).toBe(true);
-    expect(reminders.reminders[0]?.notificationKey()).toBe(
-      original.notificationKey(),
-    );
   });
 
   test("a task inserted onto a muted task's line with the same time is not muted", (): void => {

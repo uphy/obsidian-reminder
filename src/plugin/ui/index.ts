@@ -284,9 +284,7 @@ export class ReminderPluginUI {
     this.noteReminderIndicator.refresh();
     this.reminderNotifier.sync(
       new Set(
-        this.plugin.reminders.reminders.map((reminder) =>
-          reminder.notificationKey(),
-        ),
+        this.plugin.reminders.reminders.map((reminder) => reminder.key()),
       ),
     );
   }
