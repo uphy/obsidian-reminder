@@ -11,6 +11,27 @@ import type { TasksLikeReminderModel } from "./reminder-tasks-like";
 import { Symbol, Tokens, splitBySymbol } from "./splitter";
 import type { Token } from "./splitter";
 
+const idField = String.raw`(?:🆔|⛔)\uFE0F? *[\w-]+(?: *, *[\w-]+)*`;
+/** What the Tasks plugin allows after a field, besides this plugin's symbols. */
+const trailingFields = [
+  idField,
+  String.raw`[🔺⏫🔼🔽⏬]\uFE0F?`,
+  String.raw`➕\uFE0F? *\d{4}-\d{2}-\d{2}`,
+  String.raw`🏁\uFE0F? *[a-zA-Z]+`,
+  // Not a backtick: the tag would be inside a code span.
+  "#[^\\s`]+(?=\\s|$)",
+  String.raw`\^[a-zA-Z0-9-]+\s*$`,
+].join("|");
+/**
+ * A 🆔 or ⛔ field. The Tasks plugin reads fields from the end of the line, so
+ * a marker with prose after it (`⛔ Do not skip`) or inside a code span is part
+ * of the description, not a field.
+ */
+const idFieldPattern = new RegExp(
+  String.raw`\s*${idField}(?=(?:\s*(?:${trailingFields}))*\s*$)`,
+  "gu",
+);
+
 export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly dateFormat = "YYYY-MM-DD";
   // The Tasks plugin itself only supports a date-only due date (📅 is
@@ -233,14 +254,12 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   /**
    * The Tasks plugin gives the next occurrence no id (🆔), no dependencies
    * (⛔) and no block link: two lines with the same one would be ambiguous.
+   * A 🆔 or ⛔ written in the title's prose stays.
    */
   cloneForNextOccurrence(): TasksPluginReminderModel {
     const next = this.clone();
     next.tokens.forEachTokens((token) => {
-      token.text = token.text.replace(
-        /\s*(?:🆔|⛔\uFE0F?) *[\w-]+(?: *, *[\w-]+)*/gu,
-        "",
-      );
+      token.text = token.text.replace(idFieldPattern, "");
     });
     next.tokens.removeAtEnd(/\s+\^[a-zA-Z0-9-]+\s*$/);
     return next;
