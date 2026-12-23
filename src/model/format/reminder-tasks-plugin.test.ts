@@ -541,6 +541,10 @@ describe("the next occurrence has no 🆔, ⛔ or block link", (): void => {
       "Read `🆔 abc` 🔁 every day 📅 2021-09-12",
       "Read `🆔 abc` 🔁 every day 📅 2021-09-14",
     ],
+    [
+      "Read `🆔 abc #tag` 🔁 every day 📅 2021-09-12",
+      "Read `🆔 abc #tag` 🔁 every day 📅 2021-09-14",
+    ],
   ])("%s", async (input, next): Promise<void> => {
     await testModify({
       now: "2021-09-13",
