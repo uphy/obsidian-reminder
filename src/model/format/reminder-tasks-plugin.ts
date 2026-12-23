@@ -26,6 +26,12 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
   private static readonly symbolReminder = Symbol.ofChar("⏰");
   private static readonly symbolScheduled = Symbol.ofChar("⏳");
   private static readonly symbolStart = Symbol.ofChar("🛫");
+  private static readonly plannedDateSymbols = [
+    TasksPluginReminderModel.symbolDueDate,
+    TasksPluginReminderModel.symbolReminder,
+    TasksPluginReminderModel.symbolStart,
+    TasksPluginReminderModel.symbolScheduled,
+  ];
   private static readonly allSymbols = [
     TasksPluginReminderModel.symbolDueDate,
     TasksPluginReminderModel.symbolDoneDate,
@@ -133,12 +139,14 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
 
   getEndOfTimeTextIndex(): number {
     // get the end of the string index of due date or reminder date
-    const symbol = this.resolveReminderSymbol();
-    const token = this.tokens.rangeOfSymbol(symbol, this.carriesDate(symbol));
-    if (token != null) {
-      return token.end;
+    const markdown = this.toMarkdown();
+    if (this.tokens.getToken(this.resolveReminderSymbol()) === null) {
+      return markdown.length;
     }
-    return this.toMarkdown().length;
+    // The token may go on after the date, so end at the date and its space.
+    const { end } = this.computeSpan();
+    const rest = markdown.slice(end);
+    return end + rest.length - rest.trimStart().length;
   }
 
   computeSpan(): { start: number; end: number } {
@@ -156,14 +164,12 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     // compares spans to tell whether two formats read the same text.
     const leadingSpace = token.text.length - token.text.trimStart().length;
     const value = token.text.slice(leadingSpace);
-    for (const candidate of TasksPluginReminderModel.leadingCandidates(value)) {
-      if (this.parseExactDate(symbol, candidate) !== null) {
-        return {
-          start: range.start,
-          end:
-            range.start + token.symbol.length + leadingSpace + candidate.length,
-        };
-      }
+    const date = this.leadingDate(symbol, value);
+    if (date !== null) {
+      return {
+        start: range.start,
+        end: range.start + token.symbol.length + leadingSpace + date.length,
+      };
     }
     // No date (e.g. a raw time was written): cover the whole token, trimmed
     // of the trailing separator space that belongs before the *next* token
@@ -287,17 +293,41 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
    * the same token.
    */
   private carriesDate(symbol: Symbol): (token: Token) => boolean {
-    return (token) => {
-      const text = token.text.replace(/^\s*(.*?)\s*$/, "$1");
-      for (const candidate of TasksPluginReminderModel.leadingCandidates(
-        text,
-      )) {
-        if (this.parseExactDate(symbol, candidate) !== null) {
-          return true;
-        }
+    return (token) => this.leadingDate(symbol, token.text.trim()) !== null;
+  }
+
+  /** The part of `text` that `getDate()` reads as the date, if any. */
+  private leadingDate(symbol: Symbol, text: string): string | null {
+    for (const candidate of TasksPluginReminderModel.leadingCandidates(text)) {
+      if (this.parseExactDate(symbol, candidate) !== null) {
+        return candidate;
       }
-      return false;
-    };
+    }
+    return null;
+  }
+
+  /**
+   * End of the last 📅/⏰/🛫/⏳ that holds text instead of a date
+   * (`Check 📅 app`), or 0. It is part of the description, so a new date goes
+   * after it rather than in the middle of the sentence.
+   */
+  private endOfUndatedText(): number {
+    let end = 0;
+    let undatedEnd = 0;
+    this.tokens.forEachTokens((token) => {
+      end += token.symbol.length + token.text.length;
+      const symbol = TasksPluginReminderModel.plannedDateSymbols.find((s) =>
+        s.isSymbol(token.symbol),
+      );
+      if (
+        symbol !== undefined &&
+        token.text.trim() !== "" &&
+        !this.carriesDate(symbol)(token)
+      ) {
+        undatedEnd = end;
+      }
+    });
+    return undatedEnd;
   }
 
   private parseExactDate(symbol: Symbol, text: string): DateTime | null {
@@ -353,14 +383,23 @@ export class TasksPluginReminderModel implements TasksLikeReminderModel {
     } else {
       timeStr = time;
     }
+    const carriesDate = this.carriesDate(symbol);
+    // Replace only the date: the token also holds whatever follows it that
+    // this plugin does not tokenise (`⏰ 2021-09-08 🔼 🆔 abc ^block`).
+    const current =
+      this.tokens.getTokenText(symbol, true, carriesDate)?.trim() ?? "";
+    const currentDate = this.leadingDate(symbol, current);
+    const rest = currentDate === null ? "" : current.slice(currentDate.length);
     this.tokens.setTokenText(
       symbol,
-      timeStr,
+      timeStr + rest,
       true,
       true,
       this.shouldSplitBetweenSymbolAndText(),
-      insertAt,
-      this.carriesDate(symbol),
+      insertAt == null
+        ? undefined
+        : Math.max(insertAt, this.endOfUndatedText()),
+      carriesDate,
     );
   }
 

@@ -38,6 +38,11 @@ export class Symbol {
 export class Tokens {
   constructor(private tokens: Array<Token>) {}
 
+  /**
+   * Sets the text of the token `getToken()` finds. With `prefer`, a token it
+   * rejects is not overwritten unless it is blank: its text is the user's own
+   * (`buy ⏰ alarm clock`), so it counts as no token.
+   */
   public setTokenText(
     symbol: Symbol | string,
     text: string,
@@ -48,6 +53,14 @@ export class Tokens {
     prefer?: (token: Token) => boolean,
   ): Token | null {
     let token = this.getToken(symbol, prefer);
+    if (
+      token !== null &&
+      prefer != null &&
+      token.text.trim() !== "" &&
+      !prefer(token)
+    ) {
+      token = null;
+    }
     if (token === null) {
       if (!create) {
         return null;
