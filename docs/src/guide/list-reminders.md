@@ -8,8 +8,9 @@ Reminders defined in your all of the markdown files are listed like below:
 
 ::: tip
 
-- By default, reminder list view is displayed in the right pane of Obsidian app. You can move it by DnD.
+- By default, reminder list view is displayed in the right pane of Obsidian app. You can move it by DnD, and it stays where you put it when the plugin is updated.
 - If you can't find the view, run `Open list view` from Obsidian's command palette
+- If you turn the plugin off, Obsidian shows a notice that the plugin is no longer active in place of the view. Close it there, or turn the plugin on again to get the list back in the same place.
 
 :::
 
