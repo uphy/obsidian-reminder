@@ -232,7 +232,10 @@ export class ReminderPluginUI {
   }
 
   onunload() {
-    this.detachReminderList();
+    // The reminder list's leaves are deliberately not detached: Obsidian
+    // unloads the plugin on every update too, and a detached leaf could only
+    // come back in the default place instead of where the user docked it
+    // (#472). Obsidian replaces the view itself when the type is unregistered.
     this.reminderNotifier.destroy();
     closeNoteReminderModals();
   }
@@ -276,6 +279,10 @@ export class ReminderPluginUI {
     }
     this.viewProxy.invalidate();
     this.viewProxy.reload(true);
+    // Also needed on load: Obsidian rebuilds a leaf left open by the previous
+    // load as soon as the view is registered, before the "Language" setting
+    // has been read.
+    this.viewProxy.refreshTitles();
   }
 
   invalidate() {
@@ -324,12 +331,6 @@ export class ReminderPluginUI {
     // Without revealing the leaf, the view stays hidden when the right
     // sidebar is collapsed or another view is on top of it.
     await workspace.revealLeaf(leaf);
-  }
-
-  private detachReminderList() {
-    this.plugin.app.workspace
-      .getLeavesOfType(VIEW_TYPE_REMINDER_LIST)
-      .forEach((leaf) => leaf.detach());
   }
 
   /**
