@@ -208,12 +208,13 @@ const deferredFindings = [
 ];
 
 /**
- * The build and release scripts run under Node, never inside Obsidian, so the
- * mobile-safety rule against Node built-ins does not apply to them.
+ * The build and release scripts and the jest tests run under Node, never inside
+ * Obsidian, so the mobile-safety rule against Node built-ins does not apply to
+ * them.
  */
 /** @type {import("eslint").Linter.Config} */
 const nodeScriptsConfig = {
-  files: ['esbuild.config.mjs', 'scripts/**/*.mjs'],
+  files: ['esbuild.config.mjs', 'scripts/**/*.mjs', 'src/**/*.test.ts'],
   rules: {
     'obsidianmd/no-nodejs-modules': 'off',
   },

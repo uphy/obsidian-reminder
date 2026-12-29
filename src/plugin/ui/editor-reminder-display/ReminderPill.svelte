@@ -34,14 +34,20 @@
 </span>
 
 <style>
+  /*
+   * Has to stay a plain inline box. Obsidian (or a theme) strikes a finished
+   * task through by putting `text-decoration` on the whole line, and CSS does
+   * not carry that line into atomic inlines such as inline-flex and
+   * inline-block, which left the date without it (#473).
+   */
   .reminder-pill {
     background: var(--tag-background);
     border: 1px solid var(--tag-border-color);
     color: var(--text-normal);
     border-radius: calc(var(--radius-s) + 4px);
-    padding: 0 6px;
-    display: inline-flex;
-    align-items: center;
+    padding: 0.15em 6px;
+    display: inline;
+    white-space: nowrap;
     font-size: 0.95em;
     cursor: pointer;
     user-select: none;
