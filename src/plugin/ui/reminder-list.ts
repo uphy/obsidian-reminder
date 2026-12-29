@@ -4,7 +4,11 @@ import ReminderListView from "ui/ReminderList.svelte";
 import type ReminderPlugin from "main";
 import { Reminder, groupReminders } from "model/reminder";
 import { draggedMarkdown } from "ui/reminder-origin";
-import { VIEW_TYPE_REMINDER_LIST } from "./constants";
+import { REMINDER_LIST_ICON, VIEW_TYPE_REMINDER_LIST } from "./constants";
+import {
+  ensureReminderListLeaf,
+  refreshReminderListTitles,
+} from "./reminder-list-leaves";
 
 class ReminderListItemView extends ItemView {
   private view?: ReminderListView;
@@ -26,7 +30,7 @@ class ReminderListItemView extends ItemView {
   }
 
   override getIcon(): string {
-    return "clock";
+    return REMINDER_LIST_ICON;
   }
 
   override async onOpen(): Promise<void> {
@@ -113,17 +117,13 @@ export class ReminderListItemViewProxy {
   }
 
   openView(): void {
-    if (
-      this.plugin.app.workspace.getLeavesOfType(VIEW_TYPE_REMINDER_LIST).length
-    ) {
-      // reminder list view is already in workspace
-      return;
-    }
-    // Create new view. `openView()` has a synchronous `void` return type, so
-    // this is intentionally fire-and-forget.
-    void this.plugin.app.workspace.getRightLeaf(false)?.setViewState({
-      type: VIEW_TYPE_REMINDER_LIST,
-    });
+    // `openView()` has a synchronous `void` return type, so this is
+    // intentionally fire-and-forget.
+    void ensureReminderListLeaf(this.plugin.app.workspace);
+  }
+
+  refreshTitles(): void {
+    void refreshReminderListTitles(this.plugin.app.workspace);
   }
 
   reload(force: boolean = false) {
