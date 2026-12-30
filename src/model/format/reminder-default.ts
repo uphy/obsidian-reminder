@@ -1,7 +1,7 @@
 import { DATE_TIME_FORMATTER, DateTime } from "model/time";
 import { moment } from "model/moment";
 import type { MarkdownDocument, Todo } from "./markdown";
-import { nextOccurrence } from "./recurrence";
+import { findNextOccurrence, timeNeededBy } from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
@@ -160,38 +160,95 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
     parsed: DefaultReminderModel,
     edit: ReminderEdit,
   ): boolean {
+    if (edit.checked !== true || parsed.recurrence === null) {
+      return super.modifyReminder(doc, todo, parsed, edit);
+    }
+    const next = this.nextTime(
+      edit.time ?? parsed.getTime(),
+      parsed.recurrence,
+    );
+    if (next === "rejected") {
+      // Whatever is written would read back as already due, and "Done" would
+      // add a line and notify again without end. Leave the line as it is; the
+      // caller tells the user that it could not be updated.
+      console.warn(
+        "No occurrence can be written that is later than now: recurrence=%s",
+        parsed.recurrence,
+      );
+      return false;
+    }
     if (!super.modifyReminder(doc, todo, parsed, edit)) {
       return false;
     }
-    if (edit.checked === true) {
-      const recurrence = parsed.recurrence;
-      if (recurrence !== null) {
-        const currentTime = parsed.getTime();
-        if (currentTime !== null) {
-          const next = nextOccurrence(
-            recurrence,
-            currentTime.moment(),
-            this.config.getParameter(ReminderFormatParameterKey.now),
-          );
-          if (next !== undefined) {
-            const nextModel = parsed.clone();
-            nextModel.setTime(
-              new DateTime(moment(next), currentTime.hasTimePart),
-            );
-            const nextTodo = todo.clone()!;
-            nextTodo.body = nextModel.toMarkdown();
-            nextTodo.setChecked(false, this.statusRegistry());
-            doc.insertTodo(todo.lineIndex, nextTodo);
-          }
-          // nextOccurrence returning undefined means either the recurrence
-          // text couldn't be parsed (already warned inside nextOccurrence)
-          // or the series legitimately ended (an `until` rule whose date has
-          // passed). Either way, complete normally without inserting a next
-          // occurrence.
-        }
-      }
+    // "none" means either the recurrence text couldn't be parsed (already
+    // warned about in `findNextOccurrence`) or the series legitimately ended
+    // (an `until` rule whose date has passed). Either way, complete normally
+    // without inserting a next occurrence.
+    if (next !== "none") {
+      const nextModel = parsed.clone();
+      nextModel.setTime(next);
+      const nextTodo = todo.clone()!;
+      nextTodo.body = nextModel.toMarkdown();
+      nextTodo.setChecked(false, this.statusRegistry());
+      doc.insertTodo(todo.lineIndex, nextTodo);
     }
     return true;
+  }
+
+  /**
+   * The occurrence of `recurrence` to write after `current` is completed.
+   *
+   * A date without a time stands for the "Reminder Time" on that day. A rule
+   * that needs a time (`every 2 hours`, `every day at 9`) is counted from
+   * there and gives the next occurrence a time: without one, the next line
+   * would hold the same date and be due again at once. Any other rule keeps
+   * the date a date.
+   *
+   * The result, as it reads once written, is later than both `current` and
+   * now. `"rejected"` when the date format can't express such an occurrence.
+   */
+  private nextTime(
+    current: DateTime | null,
+    recurrence: string,
+  ): DateTime | "none" | "rejected" {
+    if (current === null) {
+      return "none";
+    }
+    const now = this.config.getParameter(ReminderFormatParameterKey.now);
+    const reminderTime = this.config.getParameter(
+      ReminderFormatParameterKey.reminderTime,
+    );
+    const needed = current.hasTimePart ? null : timeNeededBy(recurrence);
+    const start = current.moment().clone();
+    if (needed === "interval") {
+      start.set({
+        hour: Math.floor(reminderTime.minutes / 60),
+        minute: reminderTime.minutes % 60,
+      });
+    }
+    // For "hour" the count starts at midnight: from 09:30, "at 17" would give
+    // 17:30.
+    const hasTimePart = current.hasTimePart || needed !== null;
+    const passed = Math.max(
+      current.getTimeInMillis(reminderTime),
+      now.getTimeInMillis(),
+    );
+    const next = findNextOccurrence(recurrence, start, now, (occurrence) => {
+      const written = DATE_TIME_FORMATTER.parse(
+        DATE_TIME_FORMATTER.toString(
+          new DateTime(moment(occurrence), hasTimePart),
+        ),
+      );
+      return (
+        written !== null &&
+        // A format without a year reads next January as this one.
+        written.moment().isSame(occurrence, "day") &&
+        written.getTimeInMillis(reminderTime) > passed
+      );
+    });
+    return next instanceof Date
+      ? new DateTime(moment(next), hasTimePart)
+      : next;
   }
 
   newReminder(

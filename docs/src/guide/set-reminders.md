@@ -48,6 +48,23 @@ The next occurrence keeps the original weekday or day of the month from the curr
 
 A reminder with a time can also repeat within a day, e.g. `🔁every hour`, `🔁every 12 hours` or `🔁every 30 minutes`. Its next occurrence is the first one after the moment it is completed, so it is never already in the past, and it stays on the original schedule: a reminder at 10:00 with `every hour`, completed at 15:20, comes back at 16:00. With `when done` (`🔁every 2 hours when done`) it is counted from the completion time instead, giving 17:20.
 
+A reminder without a time stands for the [default reminder time](/setting/#reminder-time). When its rule repeats within a day, the next occurrence is counted from there and gets a time. With a default reminder time of 09:00, completing this at 10:15:
+
+```markdown
+- [ ] Take a break (@2026-12-30 🔁every 2 hours)
+```
+
+gives:
+
+```markdown
+- [ ] Take a break (@2026-12-30 11:00 🔁every 2 hours)
+- [x] Take a break (@2026-12-30 🔁every 2 hours)
+```
+
+With `when done` it would be 12:15. A rule that names an hour, such as `🔁every day at 17`, gives the next occurrence that hour; write it as a whole number from 0 to 23. Rules that move by whole days, such as `🔁every day` or `🔁every 24 hours`, keep the date without a time.
+
+The [Tasks plugin](/guide/interop-tasks.html#recurring-tasks) and [Dataview](/guide/interop-dataview.html#recurring-tasks) formats move such a reminder to a later day instead, because those dates are shared with other plugins, which may not be able to read a time in them.
+
 ::: tip
 Snoozing ("Snooze") re-anchors the series: the next occurrence after completion is computed from the snoozed time, not the original one.
 :::

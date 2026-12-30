@@ -1,7 +1,7 @@
 import type { MarkdownDocument } from "model/format/markdown";
 import type { ReadOnlyReference } from "model/ref";
 import { Reminder } from "model/reminder";
-import { DateTime } from "model/time";
+import { DateTime, Time } from "model/time";
 import { Todo } from "./markdown";
 import { StatusRegistry } from "./status";
 
@@ -43,6 +43,11 @@ export class ReminderFormatParameterKey<T> {
   static readonly now = new ReminderFormatParameterKey<DateTime>(
     "now",
     DateTime.now(),
+  );
+  // The "Reminder Time" setting: when a date without a time is due.
+  static readonly reminderTime = new ReminderFormatParameterKey<Time>(
+    "reminderTime",
+    Time.parse("09:00"),
   );
   static readonly useCustomEmojiForTasksPlugin =
     new ReminderFormatParameterKey<boolean>(
