@@ -10,6 +10,12 @@ export type ReminderEdit = {
   rawTime?: string;
   checked?: boolean;
 };
+/**
+ * What a format did with an edit: `true` it was applied, `false` it was not
+ * (the line may belong to another format), `"refused"` the format read the
+ * reminder but the line must stay as it is, so no other format may edit it.
+ */
+export type ReminderModifyResult = boolean | "refused";
 export type ReminderInsertion = {
   insertedLine: string;
   caretPosition: number;
@@ -157,13 +163,13 @@ export interface ReminderFormat {
    * @param doc Update target document.  In case of tasks plugin, we update Obsidian's file via tasks plugin command instead of this document.
    * @param reminder Reminder to edit.
    * @param edit defines how to edit
-   * @returns true if modified
+   * @returns true if modified (see `ReminderModifyResult`)
    */
   modify(
     doc: MarkdownDocument,
     reminder: Reminder,
     edit: ReminderEdit,
-  ): Promise<boolean>;
+  ): Promise<ReminderModifyResult>;
 
   /**
    * Append a reminder information to the given line.
@@ -230,7 +236,7 @@ export abstract class TodoBasedReminderFormat<
     doc: MarkdownDocument,
     reminder: Reminder,
     edit: ReminderEdit,
-  ): Promise<boolean> {
+  ): Promise<ReminderModifyResult> {
     const row = reminder.row();
     if (row === undefined) {
       // A note reminder lives in the frontmatter; no line format edits it.
@@ -246,8 +252,9 @@ export abstract class TodoBasedReminderFormat<
       return false;
     }
 
-    if (!this.modifyReminder(doc, todo, parsed, edit)) {
-      return false;
+    const modified = this.modifyReminder(doc, todo, parsed, edit);
+    if (modified !== true) {
+      return modified;
     }
     todo.body = parsed.toMarkdown();
     return true;
@@ -278,7 +285,7 @@ export abstract class TodoBasedReminderFormat<
     todo: Todo,
     parsed: E,
     edit: ReminderEdit,
-  ): boolean {
+  ): ReminderModifyResult {
     if (edit.rawTime !== undefined) {
       if (!parsed.setRawTime(edit.rawTime)) {
         console.warn(
@@ -384,6 +391,9 @@ export class CompositeReminderFormat implements ReminderFormat {
   ): Promise<boolean> {
     for (const format of this.formats) {
       const modified = await format.modify(doc, reminder, edit);
+      if (modified === "refused") {
+        return false;
+      }
       if (modified) {
         return true;
       }

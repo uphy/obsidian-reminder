@@ -6,7 +6,11 @@ import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
 } from "./reminder-base";
-import type { ReminderEdit, ReminderModel } from "./reminder-base";
+import type {
+  ReminderEdit,
+  ReminderModel,
+  ReminderModifyResult,
+} from "./reminder-base";
 
 export class DefaultReminderModel implements ReminderModel {
   public static readonly regexp =
@@ -159,7 +163,7 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
     todo: Todo,
     parsed: DefaultReminderModel,
     edit: ReminderEdit,
-  ): boolean {
+  ): ReminderModifyResult {
     if (edit.checked !== true || parsed.recurrence === null) {
       return super.modifyReminder(doc, todo, parsed, edit);
     }
@@ -175,9 +179,9 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
         "No occurrence can be written that is later than now: recurrence=%s",
         parsed.recurrence,
       );
-      return false;
+      return "refused";
     }
-    if (!super.modifyReminder(doc, todo, parsed, edit)) {
+    if (super.modifyReminder(doc, todo, parsed, edit) !== true) {
       return false;
     }
     // "none" means either the recurrence text couldn't be parsed (already

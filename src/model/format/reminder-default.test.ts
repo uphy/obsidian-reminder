@@ -754,7 +754,7 @@ describe("DefaultReminderFormat", (): void => {
           now: `${year}-12-31 10:15`,
         });
         warn.mockRestore();
-        expect(modified).toBe(false);
+        expect(modified).toBe("refused");
         expect(doc.toMarkdown()).toBe(
           "- [ ] Take a break (@12/31 🔁every day)",
         );
