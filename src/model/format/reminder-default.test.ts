@@ -1,5 +1,5 @@
 import { ConstantReference } from "model/ref";
-import { DATE_TIME_FORMATTER, DateTime } from "model/time";
+import { DATE_TIME_FORMATTER, DateTime, Time } from "model/time";
 import { moment } from "model/moment";
 import { MarkdownDocument } from "./markdown";
 import {
@@ -510,5 +510,48 @@ describe("DefaultReminderFormat", (): void => {
         expectedMarkdown: "- [ ] Task (@2021-09-13 🔁every day)",
       });
     });
+  });
+
+  describe("recurrence - a date without a time and a rule about the time of day", (): void => {
+    const defaultTime = Time.parse("09:00");
+
+    /** Completes `date` with `rule` at `now`, and returns both reminders. */
+    const complete = async (date: string, rule: string, now: DateTime) => {
+      const doc = new MarkdownDocument(
+        "file",
+        `- [ ] Take a break (@${date} 🔁${rule})`,
+      );
+      const sut = new DefaultReminderFormat();
+      const config = new ReminderFormatConfig();
+      config.setParameterValue(ReminderFormatParameterKey.now, now);
+      sut.setConfig(config);
+      const completed = sut.parse(doc)[0]!.reminder;
+      await sut.modify(doc, completed, { checked: true });
+      const next = sut.parse(doc)[0]!.reminder;
+      expect(next.done).toBe(false);
+      return { completed, next };
+    };
+
+    test.each([
+      { rule: "every 2 hours", date: "2026-12-30" },
+      { rule: "every 30 minutes", date: "2026-12-30" },
+      { rule: "every 2 hours when done", date: "2026-12-30" },
+      { rule: "every day at 9", date: "2026-12-30" },
+      // Completed two days late.
+      { rule: "every 2 hours", date: "2026-12-28" },
+      // Completed ahead of time.
+      { rule: "every 2 hours", date: "2027-01-02" },
+      { rule: "every day at 9", date: "2027-01-02" },
+    ])(
+      "$rule on $date: the next occurrence is later, and not due yet",
+      async ({ rule, date }) => {
+        const now = new DateTime(moment("2026-12-30 10:15"), true);
+        const { completed, next } = await complete(date, rule, now);
+        expect(next.time.getTimeInMillis(defaultTime)).toBeGreaterThan(
+          completed.time.getTimeInMillis(defaultTime),
+        );
+        expect(next.isExpired(now.getTimeInMillis(), defaultTime)).toBe(false);
+      },
+    );
   });
 });
