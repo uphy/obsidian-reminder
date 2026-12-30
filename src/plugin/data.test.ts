@@ -1,3 +1,6 @@
+import { Content } from "model/content";
+import { setReminderFormatConfig } from "model/format";
+import { ReminderFormatConfig } from "model/format/reminder-base";
 import { Reminder, Reminders } from "model/reminder";
 import { DateTime } from "model/time";
 import { getLanguage, getLanguageSetting, setLanguage } from "i18n";
@@ -253,6 +256,33 @@ describe("PluginData", (): void => {
 
     expect(getLanguageSetting()).toBe("auto");
     expect(getLanguage()).toBe("en");
+  });
+
+  test("the reminder time setting reaches the reminder formats", async (): Promise<void> => {
+    try {
+      const data = new PluginData(
+        createStore(savedData({ reminderTime: "07:30" })),
+        new Reminders(() => {}),
+      );
+      await data.load();
+      const content = new Content(
+        "file.md",
+        "- [ ] Task (@2099-12-30 🔁every 2 hours)",
+      );
+
+      await content.updateReminder(content.getReminders()[0]!, {
+        checked: true,
+      });
+
+      // Two hours after 07:30, not after the default of 09:00.
+      expect(content.getContent()).toBe(
+        "- [ ] Task (@2099-12-30 09:30 🔁every 2 hours)\n" +
+          "- [x] Task (@2099-12-30 🔁every 2 hours)",
+      );
+    } finally {
+      // `PluginData` installs its settings as the process-wide config.
+      setReminderFormatConfig(new ReminderFormatConfig());
+    }
   });
 
   test("a change made while a save is in flight is written by the next save", async (): Promise<void> => {

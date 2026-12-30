@@ -9,7 +9,7 @@ import type { Frequency } from "rrule";
  * make `nextOccurrence` return undefined).
  */
 export function isValidRecurrence(recurrence: string): boolean {
-  const cleaned = recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
+  const cleaned = removeWhenDone(recurrence);
   if (cleaned === "") {
     return false;
   }
@@ -36,7 +36,7 @@ function isSubDailyFrequency(freq: Frequency | undefined): boolean {
  * (`every 2 hours`), names an hour (`every day at 9`), or neither (null).
  */
 export function timeOfDayRule(recurrence: string): "subDaily" | "hour" | null {
-  const cleaned = recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
+  const cleaned = removeWhenDone(recurrence);
   try {
     const options = RRule.parseText(cleaned);
     if (isSubDailyFrequency(options?.freq)) {
@@ -47,6 +47,54 @@ export function timeOfDayRule(recurrence: string): "subDaily" | "hour" | null {
     return null;
   }
 }
+
+/**
+ * How to continue a series whose current date has no time of day:
+ *
+ * - `"interval"`: the rule steps by hours or minutes (`every 2 hours`), so the
+ *   next occurrence needs a time, counted from the time the date stands for.
+ * - `"hour"`: the rule names the hour itself (`every day at 9`).
+ * - `null`: a date is enough. Besides rules of a day or longer, that is an
+ *   interval of whole days, such as `every 24 hours`.
+ */
+export function timeNeededBy(recurrence: string): "interval" | "hour" | null {
+  const rule = timeOfDayRule(recurrence);
+  if (rule !== "subDaily") {
+    return rule;
+  }
+  const options = RRule.parseText(removeWhenDone(recurrence));
+  const perDay = { [RRule.HOURLY]: 24, [RRule.MINUTELY]: 24 * 60 }[
+    options?.freq as number
+  ];
+  const interval = options?.interval ?? 1;
+  return perDay !== undefined && interval % perDay === 0 ? null : "interval";
+}
+
+/** Whether `recurrence` counts from the day it is completed on. */
+export function isWhenDoneRule(recurrence: string): boolean {
+  return /\bwhen\s+done\b/i.test(recurrence);
+}
+
+function removeWhenDone(recurrence: string): string {
+  return recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
+}
+
+/**
+ * How many occurrences `findNextOccurrence` offers before it gives up. More
+ * than the minutes in a day, so that a date format that leaves out the time
+ * still gets from `every minute` to the next day.
+ */
+const MAX_REJECTED_OCCURRENCES = 2000;
+
+/**
+ * What to do with an occurrence `findNextOccurrence` offers: `"take"` it,
+ * `"skip"` it because it is not a next occurrence (e.g. it has passed), or
+ * pass over it as `"unwritable"`: it is one, but the line can't express it.
+ */
+export type OccurrenceVerdict = "take" | "skip" | "unwritable";
+
+/** The last year RRule looks at. */
+const END_OF_TIME = new Date(Date.UTC(9999, 11, 31));
 
 /**
  * Compute the next occurrence of a recurrence rule after `dtStart` and `now`.
@@ -78,8 +126,26 @@ export function nextOccurrence(
   dtStart: Moment,
   now: DateTime,
 ): Date | undefined {
-  const isWhenDone = /\bwhen\s+done\b/i.test(recurrence);
-  const cleanedRecurrence = recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
+  const next = findNextOccurrence(recurrence, dtStart, now, () => "take");
+  return next instanceof Date ? next : undefined;
+}
+
+/**
+ * Like `nextOccurrence`, but passes over the occurrences `judge` doesn't take.
+ *
+ * @returns the first occurrence taken, `"none"` when there is no occurrence
+ *   left (see `nextOccurrence` for when that is), or `"rejected"` when there
+ *   are some left but all are unwritable, or `judge` turned down so many that
+ *   it is not going to take any.
+ */
+export function findNextOccurrence(
+  recurrence: string,
+  dtStart: Moment,
+  now: DateTime,
+  judge: (occurrence: Date) => OccurrenceVerdict,
+): Date | "none" | "rejected" {
+  const isWhenDone = isWhenDoneRule(recurrence);
+  const cleanedRecurrence = removeWhenDone(recurrence);
 
   let rruleOptions;
   try {
@@ -90,10 +156,10 @@ export function nextOccurrence(
       recurrence,
       e,
     );
-    return undefined;
+    return "none";
   }
   if (!rruleOptions) {
-    return undefined;
+    return "none";
   }
 
   dtStart = dtStart.clone();
@@ -174,21 +240,35 @@ export function nextOccurrence(
   const rrule = new RRule(rruleOptions);
 
   const utcAfterDate = afterDate.clone().utc(true);
-  const rdate = rrule.after(utcAfterDate.toDate(), false);
-  if (rdate == null) {
-    return undefined;
-  }
-
-  const next = base.clone();
-  next.set({
-    year: rdate.getUTCFullYear(),
-    month: rdate.getUTCMonth(),
-    date: rdate.getUTCDate(),
-    hour: rdate.getUTCHours(),
-    minute: rdate.getUTCMinutes(),
-    second: rdate.getUTCSeconds(),
-  });
-  return next.toDate();
+  let result: Date | "none" | "rejected" = "none";
+  rrule.between(
+    utcAfterDate.toDate(),
+    END_OF_TIME,
+    false,
+    (rdate, count): boolean => {
+      const next = base
+        .clone()
+        .set({
+          year: rdate.getUTCFullYear(),
+          month: rdate.getUTCMonth(),
+          date: rdate.getUTCDate(),
+          hour: rdate.getUTCHours(),
+          minute: rdate.getUTCMinutes(),
+          second: rdate.getUTCSeconds(),
+        })
+        .toDate();
+      const verdict = judge(next);
+      if (verdict === "take") {
+        result = next;
+        return false;
+      }
+      if (verdict === "unwritable" || count >= MAX_REJECTED_OCCURRENCES) {
+        result = "rejected";
+      }
+      return count < MAX_REJECTED_OCCURRENCES;
+    },
+  );
+  return result;
 }
 
 /**
@@ -206,7 +286,7 @@ export function nextOccurrenceOnLaterDay(
   date: DateTime,
   now: DateTime,
 ): Date | undefined {
-  const isWhenDone = /\bwhen\s+done\b/i.test(recurrence);
+  const isWhenDone = isWhenDoneRule(recurrence);
   const start = (isWhenDone ? now : date).moment().clone().startOf("day");
   const latest = start.isAfter(now.moment()) ? start : now.moment();
   return nextOccurrence(

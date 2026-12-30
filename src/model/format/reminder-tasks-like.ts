@@ -119,7 +119,7 @@ export abstract class TasksLikeReminderFormat<
     edit: ReminderEdit,
   ): boolean {
     const checkBefore = todo.check;
-    if (!super.modifyReminder(doc, todo, parsed, edit)) {
+    if (super.modifyReminder(doc, todo, parsed, edit) !== true) {
       return false;
     }
     if (edit.checked !== undefined) {

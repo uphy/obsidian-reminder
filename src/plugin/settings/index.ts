@@ -1170,6 +1170,10 @@ export class Settings {
       DateTime.now(),
     );
     config.setParameter(
+      ReminderFormatParameterKey.reminderTime,
+      this.reminderTime,
+    );
+    config.setParameter(
       ReminderFormatParameterKey.useCustomEmojiForTasksPlugin,
       this.useCustomEmojiForTasksPlugin,
     );

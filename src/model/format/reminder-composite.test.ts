@@ -1,5 +1,6 @@
 import { Reminder } from "model/reminder";
-import { DateTime } from "model/time";
+import { ConstantReference } from "model/ref";
+import { DATE_TIME_FORMATTER, DateTime } from "model/time";
 import { moment } from "model/moment";
 import { MarkdownDocument } from "./markdown";
 import {
@@ -208,5 +209,59 @@ describe("Tasks plugin format + another format on one line, different text", ():
         "- [ ] Card 📅 2023-03-22 @{2023-03-21} @@{10:00}",
       ),
     ).toEqual(["2023-03-21 10:00", "2023-03-22"]);
+  });
+});
+
+describe("CompositeReminderFormat.modify() - a format that refuses the edit", (): void => {
+  const setFormats = (date: string, dateTime: string) => {
+    DATE_TIME_FORMATTER.setTimeFormat(
+      new ConstantReference(date),
+      new ConstantReference(dateTime),
+      new ConstantReference(false),
+    );
+  };
+
+  afterEach((): void => {
+    setFormats("YYYY-MM-DD", "YYYY-MM-DD HH:mm");
+  });
+
+  test("the line is not passed on to a later format that reads it too", async (): Promise<void> => {
+    // Without a year, no occurrence after 12/31 can be written.
+    setFormats("MM/DD", "MM/DD HH:mm");
+    const year = moment().year();
+    const config = new ReminderFormatConfig();
+    config.setParameterValue(
+      ReminderFormatParameterKey.now,
+      new DateTime(moment(`${year}-12-31 10:15`), true),
+    );
+    const sut = new CompositeReminderFormat();
+    sut.setConfig(config);
+    sut.resetFormat([new DefaultReminderFormat(), new TasksPluginFormat()]);
+    const line = `- [ ] Task (@12/31 🔁every day) 📅 ${year}-12-31`;
+    const doc = new MarkdownDocument("file", line);
+    const warn = jest.spyOn(console, "warn").mockImplementation();
+
+    const modified = await sut.modify(doc, sut.parse(doc)[0]!.reminder, {
+      checked: true,
+    });
+
+    warn.mockRestore();
+    expect(modified).toBe(false);
+    expect(doc.toMarkdown()).toBe(line);
+  });
+
+  test("a format that does not read the line leaves it to the next one", async (): Promise<void> => {
+    const sut = composite([
+      new DefaultReminderFormat(),
+      new TasksPluginFormat(),
+    ]);
+    const doc = new MarkdownDocument("file", "- [ ] Task 📅 2023-03-22");
+
+    const modified = await sut.modify(doc, sut.parse(doc)[0]!.reminder, {
+      time: new DateTime(moment("2023-03-23"), false),
+    });
+
+    expect(modified).toBe(true);
+    expect(doc.toMarkdown()).toBe("- [ ] Task 📅 2023-03-23");
   });
 });

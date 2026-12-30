@@ -1,12 +1,16 @@
 import { DATE_TIME_FORMATTER, DateTime } from "model/time";
 import { moment } from "model/moment";
 import type { MarkdownDocument, Todo } from "./markdown";
-import { nextOccurrence } from "./recurrence";
+import { findNextOccurrence, isWhenDoneRule, timeNeededBy } from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
 } from "./reminder-base";
-import type { ReminderEdit, ReminderModel } from "./reminder-base";
+import type {
+  ReminderEdit,
+  ReminderModel,
+  ReminderModifyResult,
+} from "./reminder-base";
 
 export class DefaultReminderModel implements ReminderModel {
   public static readonly regexp =
@@ -159,39 +163,106 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
     todo: Todo,
     parsed: DefaultReminderModel,
     edit: ReminderEdit,
-  ): boolean {
-    if (!super.modifyReminder(doc, todo, parsed, edit)) {
+  ): ReminderModifyResult {
+    if (edit.checked !== true || parsed.recurrence === null) {
+      return super.modifyReminder(doc, todo, parsed, edit);
+    }
+    const next = this.nextTime(
+      edit.time ?? parsed.getTime(),
+      parsed.recurrence,
+    );
+    if (next === "rejected") {
+      // Whatever is written would read back as already due, and "Done" would
+      // add a line and notify again without end. Leave the line as it is; the
+      // caller tells the user that it could not be updated.
+      console.warn(
+        "No occurrence can be written that is later than now: recurrence=%s",
+        parsed.recurrence,
+      );
+      return "refused";
+    }
+    if (super.modifyReminder(doc, todo, parsed, edit) !== true) {
       return false;
     }
-    if (edit.checked === true) {
-      const recurrence = parsed.recurrence;
-      if (recurrence !== null) {
-        const currentTime = parsed.getTime();
-        if (currentTime !== null) {
-          const next = nextOccurrence(
-            recurrence,
-            currentTime.moment(),
-            this.config.getParameter(ReminderFormatParameterKey.now),
-          );
-          if (next !== undefined) {
-            const nextModel = parsed.clone();
-            nextModel.setTime(
-              new DateTime(moment(next), currentTime.hasTimePart),
-            );
-            const nextTodo = todo.clone()!;
-            nextTodo.body = nextModel.toMarkdown();
-            nextTodo.setChecked(false, this.statusRegistry());
-            doc.insertTodo(todo.lineIndex, nextTodo);
-          }
-          // nextOccurrence returning undefined means either the recurrence
-          // text couldn't be parsed (already warned inside nextOccurrence)
-          // or the series legitimately ended (an `until` rule whose date has
-          // passed). Either way, complete normally without inserting a next
-          // occurrence.
-        }
-      }
+    // "none" means either the recurrence text couldn't be parsed (already
+    // warned about in `findNextOccurrence`) or the series legitimately ended
+    // (an `until` rule whose date has passed). Either way, complete normally
+    // without inserting a next occurrence.
+    if (next !== "none") {
+      const nextModel = parsed.clone();
+      nextModel.setTime(next);
+      const nextTodo = todo.clone()!;
+      nextTodo.body = nextModel.toMarkdown();
+      nextTodo.setChecked(false, this.statusRegistry());
+      doc.insertTodo(todo.lineIndex, nextTodo);
     }
     return true;
+  }
+
+  /**
+   * The occurrence of `recurrence` to write after `current` is completed.
+   *
+   * A date without a time stands for the "Reminder Time" on that day. A rule
+   * that needs a time (`every 2 hours`, `every day at 9`) is counted from
+   * there and gives the next occurrence a time: without one, the next line
+   * would hold the same date and be due again at once. Any other rule keeps
+   * the date a date.
+   *
+   * The result, as it reads once written, is later than now, and than
+   * `current` unless the rule says "when done". `"rejected"` when the date format can't express such an occurrence.
+   */
+  private nextTime(
+    current: DateTime | null,
+    recurrence: string,
+  ): DateTime | "none" | "rejected" {
+    if (current === null) {
+      return "none";
+    }
+    const now = this.config.getParameter(ReminderFormatParameterKey.now);
+    const reminderTime = this.config.getParameter(
+      ReminderFormatParameterKey.reminderTime,
+    );
+    const needed = current.hasTimePart ? null : timeNeededBy(recurrence);
+    const start = current.moment().clone();
+    if (needed === "interval") {
+      start.set({
+        hour: Math.floor(reminderTime.minutes / 60),
+        minute: reminderTime.minutes % 60,
+      });
+    }
+    // For "hour" the count starts at midnight: from 09:30, "at 17" would give
+    // 17:30.
+    const hasTimePart = current.hasTimePart || needed !== null;
+    const whenDone = isWhenDoneRule(recurrence);
+    // Completed ahead of time, a "when done" rule counts from now and may come
+    // before the date it was completed for.
+    const passed = whenDone
+      ? now.getTimeInMillis()
+      : Math.max(current.getTimeInMillis(reminderTime), now.getTimeInMillis());
+    // Counted from midnight, a named hour still ahead today would come up, but
+    // "when done" means the first one after the day it was completed on.
+    const skipsToday = needed === "hour" && whenDone;
+    const next = findNextOccurrence(recurrence, start, now, (occurrence) => {
+      if (skipsToday && now.moment().isSame(occurrence, "day")) {
+        return "skip";
+      }
+      const time = new DateTime(moment(occurrence), hasTimePart);
+      if (time.getTimeInMillis(reminderTime) <= passed) {
+        return "skip";
+      }
+      const written = DATE_TIME_FORMATTER.parse(
+        DATE_TIME_FORMATTER.toString(time),
+      );
+      return written !== null &&
+        // A format without a year reads next January as this one.
+        written.moment().isSame(occurrence, "day") &&
+        written.getTimeInMillis(reminderTime) > passed
+        ? "take"
+        : "unwritable";
+    });
+    return next instanceof Date
+      ? new DateTime(moment(next), hasTimePart)
+      : next;
   }
 
   newReminder(

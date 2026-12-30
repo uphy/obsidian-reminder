@@ -1,5 +1,5 @@
 import { ConstantReference } from "model/ref";
-import { DATE_TIME_FORMATTER, DateTime } from "model/time";
+import { DATE_TIME_FORMATTER, DateTime, Time } from "model/time";
 import { moment } from "model/moment";
 import { MarkdownDocument } from "./markdown";
 import {
@@ -509,6 +509,335 @@ describe("DefaultReminderFormat", (): void => {
         edit: { time: new DateTime(moment("2021-09-13"), false) },
         expectedMarkdown: "- [ ] Task (@2021-09-13 🔁every day)",
       });
+    });
+  });
+
+  describe("recurrence - a date without a time", (): void => {
+    const complete = async ({
+      group,
+      now,
+      reminderTime = "09:00",
+      link = false,
+    }: {
+      group: string;
+      now: string;
+      reminderTime?: string;
+      link?: boolean;
+    }) => {
+      const doc = new MarkdownDocument(
+        "file",
+        `- [ ] Take a break (@${group})`,
+      );
+      const sut = new DefaultReminderFormat();
+      const config = new ReminderFormatConfig();
+      config.setParameterValue(
+        ReminderFormatParameterKey.now,
+        new DateTime(moment(now), true),
+      );
+      config.setParameterValue(
+        ReminderFormatParameterKey.reminderTime,
+        Time.parse(reminderTime),
+      );
+      config.setParameterValue(
+        ReminderFormatParameterKey.linkDatesToDailyNotes,
+        link,
+      );
+      sut.setConfig(config);
+      const modified = await sut.modify(doc, sut.parse(doc)[0]!.reminder, {
+        checked: true,
+      });
+      return { modified, doc, sut };
+    };
+
+    test.each<{
+      name: string;
+      group: string;
+      now: string;
+      reminderTime?: string;
+      link?: boolean;
+      next: string;
+    }>([
+      {
+        name: "hours are counted from the reminder time",
+        group: "2026-12-30 🔁every 2 hours",
+        now: "2026-12-30 10:15",
+        next: "2026-12-30 11:00 🔁every 2 hours",
+      },
+      {
+        name: "minutes are counted from the reminder time",
+        group: "2026-12-30 🔁every 30 minutes",
+        now: "2026-12-30 10:15",
+        next: "2026-12-30 10:30 🔁every 30 minutes",
+      },
+      {
+        name: "'when done' counts from now",
+        group: "2026-12-30 🔁every 2 hours when done",
+        now: "2026-12-30 10:15",
+        next: "2026-12-30 12:15 🔁every 2 hours when done",
+      },
+      {
+        name: "another reminder time, with minutes",
+        group: "2026-12-30 🔁every 2 hours",
+        now: "2026-12-30 10:15",
+        reminderTime: "07:30",
+        next: "2026-12-30 11:30 🔁every 2 hours",
+      },
+      {
+        name: "a reminder time of midnight",
+        group: "2026-12-30 🔁every 2 hours",
+        now: "2026-12-30 10:15",
+        reminderTime: "00:00",
+        next: "2026-12-30 12:00 🔁every 2 hours",
+      },
+      {
+        name: "done before the reminder time",
+        group: "2026-12-30 🔁every 2 hours",
+        now: "2026-12-30 08:00",
+        next: "2026-12-30 11:00 🔁every 2 hours",
+      },
+      {
+        name: "done days late",
+        group: "2026-12-27 🔁every 5 hours",
+        now: "2026-12-30 10:15",
+        // 09:00 on the 27th + 75 hours
+        next: "2026-12-30 12:00 🔁every 5 hours",
+      },
+      {
+        name: "done days early",
+        group: "2027-01-02 🔁every 2 hours",
+        now: "2026-12-30 10:15",
+        next: "2027-01-02 11:00 🔁every 2 hours",
+      },
+      {
+        name: "over midnight, at the end of the year",
+        group: "2026-12-31 🔁every 2 hours",
+        now: "2026-12-31 23:10",
+        next: "2027-01-01 01:00 🔁every 2 hours",
+      },
+      {
+        name: "over the end of a short month",
+        group: "2026-02-28 🔁every 12 hours",
+        now: "2026-02-28 22:00",
+        next: "2026-03-01 09:00 🔁every 12 hours",
+      },
+      {
+        name: "an interval longer than a day that isn't whole days",
+        group: "2026-12-30 🔁every 36 hours",
+        now: "2026-12-30 10:15",
+        next: "2026-12-31 21:00 🔁every 36 hours",
+      },
+      {
+        name: "a rule that names an hour gives that hour, also later today",
+        group: "2026-12-30 🔁every day at 17",
+        now: "2026-12-30 10:15",
+        reminderTime: "09:30",
+        next: "2026-12-30 17:00 🔁every day at 17",
+      },
+      {
+        name: "a named hour that has passed today is skipped",
+        group: "2026-12-30 🔁every day at 17",
+        now: "2026-12-30 18:00",
+        next: "2026-12-31 17:00 🔁every day at 17",
+      },
+      {
+        name: "a named hour equal to the reminder time, done early",
+        group: "2026-12-30 🔁every day at 9",
+        now: "2026-12-30 08:00",
+        next: "2026-12-31 09:00 🔁every day at 9",
+      },
+      {
+        name: "a named hour with 'when done'",
+        group: "2026-12-28 🔁every 3 days at 9 when done",
+        now: "2026-12-30 10:15",
+        next: "2027-01-02 09:00 🔁every 3 days at 9 when done",
+      },
+      {
+        name: "a named hour with 'when done' is not taken on the day it is done",
+        group: "2026-12-28 🔁every 3 days at 17 when done",
+        now: "2026-12-30 10:15",
+        next: "2027-01-02 17:00 🔁every 3 days at 17 when done",
+      },
+      {
+        name: "a named hour with 'when done' and a weekly rule",
+        group: "2026-12-28 🔁every week at 17 when done",
+        now: "2026-12-30 10:15",
+        next: "2027-01-06 17:00 🔁every week at 17 when done",
+      },
+      {
+        name: "'when done' counts from now, also when done days early",
+        group: "2027-01-02 🔁every 2 hours when done",
+        now: "2026-12-30 10:15",
+        next: "2026-12-30 12:15 🔁every 2 hours when done",
+      },
+      {
+        name: "a rule of whole days with 'when done', done days early",
+        group: "2027-01-02 09:00 🔁every day when done",
+        now: "2026-12-30 10:15",
+        next: "2026-12-31 09:00 🔁every day when done",
+      },
+      {
+        name: "dates linked to daily notes",
+        group: "[[2026-12-30]] 🔁every 2 hours",
+        now: "2026-12-30 10:15",
+        link: true,
+        next: "[[2026-12-30]] 11:00 🔁every 2 hours",
+      },
+      ...["every 24 hours", "every 1440 minutes", "every day"].map((rule) => ({
+        name: `${rule} keeps the date without a time`,
+        group: `2026-12-30 🔁${rule}`,
+        now: "2026-12-30 10:15",
+        next: `2026-12-31 🔁${rule}`,
+      })),
+      {
+        name: "every 48 hours keeps the date without a time",
+        group: "2026-12-30 🔁every 48 hours",
+        now: "2026-12-30 10:15",
+        next: "2027-01-01 🔁every 48 hours",
+      },
+      {
+        name: "every week keeps the date without a time",
+        group: "2026-12-30 🔁every week",
+        now: "2026-12-30 10:15",
+        next: "2027-01-06 🔁every week",
+      },
+    ])("$name", async ({ next, ...input }) => {
+      const { doc, sut } = await complete(input);
+      expect(doc.toMarkdown()).toBe(
+        `- [ ] Take a break (@${next})\n- [x] Take a break (@${input.group})`,
+      );
+      // The line that was written is read back as a pending reminder.
+      const written = sut.parse(doc)[0]!.reminder;
+      expect(written.done).toBe(false);
+      expect(
+        written.isExpired(moment(input.now).valueOf(), Time.parse("09:00")),
+      ).toBe(false);
+    });
+
+    test("the second Done goes on from the time the first one wrote", async () => {
+      const { doc } = await complete({
+        group: "2026-12-30 11:00 🔁every 2 hours",
+        now: "2026-12-30 11:05",
+      });
+      expect(doc.getTodo(0)!.body).toBe(
+        "Take a break (@2026-12-30 13:00 🔁every 2 hours)",
+      );
+    });
+
+    test("a rule whose last occurrence is the one completed early has ended", async () => {
+      const group = "2026-12-30 🔁every day at 9 until 2026-12-31";
+      const { modified, doc } = await complete({
+        group,
+        now: "2026-12-30 08:00",
+      });
+      expect(modified).toBe(true);
+      expect(doc.toMarkdown()).toBe(`- [x] Take a break (@${group})`);
+    });
+
+    test("a rule that has ended completes the line without a next one", async () => {
+      const { doc } = await complete({
+        group: "2026-12-30 🔁every 2 hours for 1 time",
+        now: "2026-12-30 10:15",
+      });
+      expect(doc.toMarkdown()).toBe(
+        "- [x] Take a break (@2026-12-30 🔁every 2 hours for 1 time)",
+      );
+    });
+
+    describe("a date format that can't tell the next occurrence from this one", (): void => {
+      const setFormats = (date: string, dateTime: string) => {
+        DATE_TIME_FORMATTER.setTimeFormat(
+          new ConstantReference(date),
+          new ConstantReference(dateTime),
+          new ConstantReference(false),
+        );
+      };
+
+      test.each([
+        { format: "YYYY-MM-DD HH", next: "2026-12-30 11" },
+        { format: "YYYY-MM-DD", next: "2026-12-31" },
+      ])("$format skips to the first one it can", async ({ format, next }) => {
+        setFormats("YYYY-MM-DD", format);
+        const { doc } = await complete({
+          group: "2026-12-30 🔁every minute",
+          now: "2026-12-30 10:15",
+        });
+        expect(doc.getTodo(0)!.body).toBe(
+          `Take a break (@${next} 🔁every minute)`,
+        );
+      });
+
+      test("without a year, a line is left as it is over the new year", async () => {
+        // "01/01" would be read as last January and be due at once.
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const warn = jest.spyOn(console, "warn").mockImplementation();
+        const { modified, doc } = await complete({
+          group: "12/31 🔁every day",
+          now: `${year}-12-31 10:15`,
+        });
+        warn.mockRestore();
+        expect(modified).toBe("refused");
+        expect(doc.toMarkdown()).toBe(
+          "- [ ] Take a break (@12/31 🔁every day)",
+        );
+      });
+
+      test("without a year, a later year's date is not written as this year's", async () => {
+        // Every third day never falls on this 12/31, but does on a later one.
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const warn = jest.spyOn(console, "warn").mockImplementation();
+        const { modified, doc } = await complete({
+          group: "12/30 🔁every 3 days",
+          now: `${year}-12-30 10:15`,
+        });
+        warn.mockRestore();
+        expect(modified).toBe("refused");
+        expect(doc.toMarkdown()).toBe(
+          "- [ ] Take a break (@12/30 🔁every 3 days)",
+        );
+      });
+
+      test("without a year, a rule that ends after the new year is not taken as ended", async () => {
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const warn = jest.spyOn(console, "warn").mockImplementation();
+        const group = `12/31 🔁every day until ${year + 1}-01-10`;
+        const { modified, doc } = await complete({
+          group,
+          now: `${year}-12-31 10:15`,
+        });
+        warn.mockRestore();
+        expect(modified).toBe("refused");
+        expect(doc.toMarkdown()).toBe(`- [ ] Take a break (@${group})`);
+      });
+
+      test("without a year, a rule that ends on the current date completes the line", async () => {
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const group = `12/31 🔁every day until ${year}-12-31`;
+        const { modified, doc } = await complete({
+          group,
+          now: `${year}-12-31 10:15`,
+        });
+        expect(modified).toBe(true);
+        expect(doc.toMarkdown()).toBe(`- [x] Take a break (@${group})`);
+      });
+    });
+  });
+
+  test("with a time, a named hour that has already passed is skipped", async () => {
+    await util.testModify({
+      inputMarkdown: "- [ ] Task (@2026-12-30 09:00 🔁every day at 9 and 17)",
+      edit: { checked: true },
+      expectedMarkdown: `- [ ] Task (@2026-12-31 09:00 🔁every day at 9 and 17)
+- [x] Task (@2026-12-30 09:00 🔁every day at 9 and 17)`,
+      configFunc: (config) => {
+        config.setParameterValue(
+          ReminderFormatParameterKey.now,
+          new DateTime(moment("2026-12-30 18:00"), true),
+        );
+      },
     });
   });
 });

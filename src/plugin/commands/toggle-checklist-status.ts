@@ -1,7 +1,7 @@
 import type ReminderPlugin from "main";
-import { Content } from "model/content";
-import { taskStatusRegistry } from "model/format";
+import { Notice } from "obsidian";
 import type { MarkdownView, TFile } from "obsidian";
+import { toggleChecklist } from "plugin/toggle-checklist";
 
 async function toggleCheck(
   plugin: ReminderPlugin,
@@ -12,24 +12,15 @@ async function toggleCheck(
     return;
   }
   const vault = plugin.app.vault;
-  const content = new Content(file.path, await vault.read(file));
-
-  const reminder = content
-    .getReminders(false)
-    .find((r) => r.row() === lineNumber);
-  if (reminder) {
-    await content.updateReminder(reminder, {
-      checked: !reminder.done,
-    });
-  } else {
-    const todo = content.getTodos().find((t) => t.lineIndex === lineNumber);
-    if (!todo) {
-      return;
-    }
-    const statuses = taskStatusRegistry();
-    todo.setChecked(!todo.isChecked(statuses), statuses);
-  }
-  await vault.modify(file, content.getContent());
+  await toggleChecklist(
+    {
+      read: () => vault.read(file),
+      write: (text) => vault.modify(file, text),
+      notify: (message) => new Notice(message),
+    },
+    file.path,
+    lineNumber,
+  );
 }
 
 export function toggleChecklistStatus(
