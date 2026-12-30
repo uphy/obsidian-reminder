@@ -711,6 +711,16 @@ describe("DefaultReminderFormat", (): void => {
       );
     });
 
+    test("a rule whose last occurrence is the one completed early has ended", async () => {
+      const group = "2026-12-30 🔁every day at 9 until 2026-12-31";
+      const { modified, doc } = await complete({
+        group,
+        now: "2026-12-30 08:00",
+      });
+      expect(modified).toBe(true);
+      expect(doc.toMarkdown()).toBe(`- [x] Take a break (@${group})`);
+    });
+
     test("a rule that has ended completes the line without a next one", async () => {
       const { doc } = await complete({
         group: "2026-12-30 🔁every 2 hours for 1 time",
@@ -758,6 +768,32 @@ describe("DefaultReminderFormat", (): void => {
         expect(doc.toMarkdown()).toBe(
           "- [ ] Take a break (@12/31 🔁every day)",
         );
+      });
+
+      test("without a year, a rule that ends after the new year is not taken as ended", async () => {
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const warn = jest.spyOn(console, "warn").mockImplementation();
+        const group = `12/31 🔁every day until ${year + 1}-01-10`;
+        const { modified, doc } = await complete({
+          group,
+          now: `${year}-12-31 10:15`,
+        });
+        warn.mockRestore();
+        expect(modified).toBe("refused");
+        expect(doc.toMarkdown()).toBe(`- [ ] Take a break (@${group})`);
+      });
+
+      test("without a year, a rule that ends on the current date completes the line", async () => {
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const group = `12/31 🔁every day until ${year}-12-31`;
+        const { modified, doc } = await complete({
+          group,
+          now: `${year}-12-31 10:15`,
+        });
+        expect(modified).toBe(true);
+        expect(doc.toMarkdown()).toBe(`- [x] Take a break (@${group})`);
       });
     });
   });

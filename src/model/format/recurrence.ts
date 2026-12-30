@@ -86,6 +86,13 @@ function removeWhenDone(recurrence: string): string {
  */
 const MAX_REJECTED_OCCURRENCES = 2000;
 
+/**
+ * What to do with an occurrence `findNextOccurrence` offers: `"take"` it,
+ * `"skip"` it because it is not a next occurrence (e.g. it has passed), or
+ * pass over it as `"unwritable"`: it is one, but the line can't express it.
+ */
+export type OccurrenceVerdict = "take" | "skip" | "unwritable";
+
 /** The last year RRule looks at. */
 const END_OF_TIME = new Date(Date.UTC(9999, 11, 31));
 
@@ -119,22 +126,23 @@ export function nextOccurrence(
   dtStart: Moment,
   now: DateTime,
 ): Date | undefined {
-  const next = findNextOccurrence(recurrence, dtStart, now, () => true);
+  const next = findNextOccurrence(recurrence, dtStart, now, () => "take");
   return next instanceof Date ? next : undefined;
 }
 
 /**
- * Like `nextOccurrence`, but skips the occurrences `accept` turns down.
+ * Like `nextOccurrence`, but passes over the occurrences `judge` doesn't take.
  *
- * @returns the first accepted occurrence, `"none"` when there is no occurrence
- *   left (see `nextOccurrence` for when that is), or `"rejected"` when `accept`
- *   turned down so many that it is not going to take any.
+ * @returns the first occurrence taken, `"none"` when there is no occurrence
+ *   left (see `nextOccurrence` for when that is), or `"rejected"` when there
+ *   are some left but all are unwritable, or `judge` turned down so many that
+ *   it is not going to take any.
  */
 export function findNextOccurrence(
   recurrence: string,
   dtStart: Moment,
   now: DateTime,
-  accept: (occurrence: Date) => boolean,
+  judge: (occurrence: Date) => OccurrenceVerdict,
 ): Date | "none" | "rejected" {
   const isWhenDone = isWhenDoneRule(recurrence);
   const cleanedRecurrence = removeWhenDone(recurrence);
@@ -249,15 +257,15 @@ export function findNextOccurrence(
           second: rdate.getUTCSeconds(),
         })
         .toDate();
-      if (accept(next)) {
+      const verdict = judge(next);
+      if (verdict === "take") {
         result = next;
         return false;
       }
-      if (count >= MAX_REJECTED_OCCURRENCES) {
+      if (verdict === "unwritable" || count >= MAX_REJECTED_OCCURRENCES) {
         result = "rejected";
-        return false;
       }
-      return true;
+      return count < MAX_REJECTED_OCCURRENCES;
     },
   );
   return result;

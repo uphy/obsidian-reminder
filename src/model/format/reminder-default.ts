@@ -242,19 +242,21 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
     const skipsToday = needed === "hour" && isWhenDoneRule(recurrence);
     const next = findNextOccurrence(recurrence, start, now, (occurrence) => {
       if (skipsToday && now.moment().isSame(occurrence, "day")) {
-        return false;
+        return "skip";
+      }
+      const time = new DateTime(moment(occurrence), hasTimePart);
+      if (time.getTimeInMillis(reminderTime) <= passed) {
+        return "skip";
       }
       const written = DATE_TIME_FORMATTER.parse(
-        DATE_TIME_FORMATTER.toString(
-          new DateTime(moment(occurrence), hasTimePart),
-        ),
+        DATE_TIME_FORMATTER.toString(time),
       );
-      return (
-        written !== null &&
+      return written !== null &&
         // A format without a year reads next January as this one.
         written.moment().isSame(occurrence, "day") &&
         written.getTimeInMillis(reminderTime) > passed
-      );
+        ? "take"
+        : "unwritable";
     });
     return next instanceof Date
       ? new DateTime(moment(next), hasTimePart)
