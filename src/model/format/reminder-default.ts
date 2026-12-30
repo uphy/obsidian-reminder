@@ -1,7 +1,7 @@
 import { DATE_TIME_FORMATTER, DateTime } from "model/time";
 import { moment } from "model/moment";
 import type { MarkdownDocument, Todo } from "./markdown";
-import { findNextOccurrence, timeNeededBy } from "./recurrence";
+import { findNextOccurrence, isWhenDoneRule, timeNeededBy } from "./recurrence";
 import {
   ReminderFormatParameterKey,
   TodoBasedReminderFormat,
@@ -233,7 +233,13 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
       current.getTimeInMillis(reminderTime),
       now.getTimeInMillis(),
     );
+    // Counted from midnight, a named hour still ahead today would come up, but
+    // "when done" means the first one after the day it was completed on.
+    const skipsToday = needed === "hour" && isWhenDoneRule(recurrence);
     const next = findNextOccurrence(recurrence, start, now, (occurrence) => {
+      if (skipsToday && now.moment().isSame(occurrence, "day")) {
+        return false;
+      }
       const written = DATE_TIME_FORMATTER.parse(
         DATE_TIME_FORMATTER.toString(
           new DateTime(moment(occurrence), hasTimePart),

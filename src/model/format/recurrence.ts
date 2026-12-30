@@ -70,6 +70,11 @@ export function timeNeededBy(recurrence: string): "interval" | "hour" | null {
   return perDay !== undefined && interval % perDay === 0 ? null : "interval";
 }
 
+/** Whether `recurrence` counts from the day it is completed on. */
+export function isWhenDoneRule(recurrence: string): boolean {
+  return /\bwhen\s+done\b/i.test(recurrence);
+}
+
 function removeWhenDone(recurrence: string): string {
   return recurrence.replace(/\bwhen\s+done\b/gi, "").trim();
 }
@@ -131,7 +136,7 @@ export function findNextOccurrence(
   now: DateTime,
   accept: (occurrence: Date) => boolean,
 ): Date | "none" | "rejected" {
-  const isWhenDone = /\bwhen\s+done\b/i.test(recurrence);
+  const isWhenDone = isWhenDoneRule(recurrence);
   const cleanedRecurrence = removeWhenDone(recurrence);
 
   let rruleOptions;
@@ -273,7 +278,7 @@ export function nextOccurrenceOnLaterDay(
   date: DateTime,
   now: DateTime,
 ): Date | undefined {
-  const isWhenDone = /\bwhen\s+done\b/i.test(recurrence);
+  const isWhenDone = isWhenDoneRule(recurrence);
   const start = (isWhenDone ? now : date).moment().clone().startOf("day");
   const latest = start.isAfter(now.moment()) ? start : now.moment();
   return nextOccurrence(
