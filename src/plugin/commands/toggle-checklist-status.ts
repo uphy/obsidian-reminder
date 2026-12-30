@@ -1,10 +1,7 @@
-import { t } from "i18n";
 import type ReminderPlugin from "main";
-import { Content } from "model/content";
-import { taskStatusRegistry } from "model/format";
-import { noteNameOf } from "model/note/reader";
 import { Notice } from "obsidian";
 import type { MarkdownView, TFile } from "obsidian";
+import { toggleChecklist } from "plugin/toggle-checklist";
 
 async function toggleCheck(
   plugin: ReminderPlugin,
@@ -15,35 +12,15 @@ async function toggleCheck(
     return;
   }
   const vault = plugin.app.vault;
-  const original = await vault.read(file);
-  const content = new Content(file.path, original);
-
-  const reminder = content
-    .getReminders(false)
-    .find((r) => r.row() === lineNumber);
-  if (reminder) {
-    const result = await content.updateReminder(reminder, {
-      checked: !reminder.done,
-    });
-    if (result === "refused" && content.getContent() === original) {
-      // Without this, the command would look like it did nothing.
-      new Notice(
-        t(
-          '"{title}" in {file} could not be updated, so "Done" was not recorded',
-          { title: reminder.title, file: noteNameOf(file.path) },
-        ),
-      );
-      return;
-    }
-  } else {
-    const todo = content.getTodos().find((t) => t.lineIndex === lineNumber);
-    if (!todo) {
-      return;
-    }
-    const statuses = taskStatusRegistry();
-    todo.setChecked(!todo.isChecked(statuses), statuses);
-  }
-  await vault.modify(file, content.getContent());
+  await toggleChecklist(
+    {
+      read: () => vault.read(file),
+      write: (text) => vault.modify(file, text),
+      notify: (message) => new Notice(message),
+    },
+    file.path,
+    lineNumber,
+  );
 }
 
 export function toggleChecklistStatus(
