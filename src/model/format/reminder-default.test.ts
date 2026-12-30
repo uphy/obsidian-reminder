@@ -770,6 +770,22 @@ describe("DefaultReminderFormat", (): void => {
         );
       });
 
+      test("without a year, a later year's date is not written as this year's", async () => {
+        // Every third day never falls on this 12/31, but does on a later one.
+        const year = moment().year();
+        setFormats("MM/DD", "MM/DD HH:mm");
+        const warn = jest.spyOn(console, "warn").mockImplementation();
+        const { modified, doc } = await complete({
+          group: "12/30 🔁every 3 days",
+          now: `${year}-12-30 10:15`,
+        });
+        warn.mockRestore();
+        expect(modified).toBe("refused");
+        expect(doc.toMarkdown()).toBe(
+          "- [ ] Take a break (@12/30 🔁every 3 days)",
+        );
+      });
+
       test("without a year, a rule that ends after the new year is not taken as ended", async () => {
         const year = moment().year();
         setFormats("MM/DD", "MM/DD HH:mm");
