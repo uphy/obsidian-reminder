@@ -664,6 +664,18 @@ describe("DefaultReminderFormat", (): void => {
         next: "2027-01-06 17:00 🔁every week at 17 when done",
       },
       {
+        name: "'when done' counts from now, also when done days early",
+        group: "2027-01-02 🔁every 2 hours when done",
+        now: "2026-12-30 10:15",
+        next: "2026-12-30 12:15 🔁every 2 hours when done",
+      },
+      {
+        name: "a rule of whole days with 'when done', done days early",
+        group: "2027-01-02 09:00 🔁every day when done",
+        now: "2026-12-30 10:15",
+        next: "2026-12-31 09:00 🔁every day when done",
+      },
+      {
         name: "dates linked to daily notes",
         group: "[[2026-12-30]] 🔁every 2 hours",
         now: "2026-12-30 10:15",

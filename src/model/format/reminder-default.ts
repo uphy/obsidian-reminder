@@ -208,8 +208,8 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
    * would hold the same date and be due again at once. Any other rule keeps
    * the date a date.
    *
-   * The result, as it reads once written, is later than both `current` and
-   * now. `"rejected"` when the date format can't express such an occurrence.
+   * The result, as it reads once written, is later than now, and than
+   * `current` unless the rule says "when done". `"rejected"` when the date format can't express such an occurrence.
    */
   private nextTime(
     current: DateTime | null,
@@ -233,13 +233,15 @@ export class DefaultReminderFormat extends TodoBasedReminderFormat<DefaultRemind
     // For "hour" the count starts at midnight: from 09:30, "at 17" would give
     // 17:30.
     const hasTimePart = current.hasTimePart || needed !== null;
-    const passed = Math.max(
-      current.getTimeInMillis(reminderTime),
-      now.getTimeInMillis(),
-    );
+    const whenDone = isWhenDoneRule(recurrence);
+    // Completed ahead of time, a "when done" rule counts from now and may come
+    // before the date it was completed for.
+    const passed = whenDone
+      ? now.getTimeInMillis()
+      : Math.max(current.getTimeInMillis(reminderTime), now.getTimeInMillis());
     // Counted from midnight, a named hour still ahead today would come up, but
     // "when done" means the first one after the day it was completed on.
-    const skipsToday = needed === "hour" && isWhenDoneRule(recurrence);
+    const skipsToday = needed === "hour" && whenDone;
     const next = findNextOccurrence(recurrence, start, now, (occurrence) => {
       if (skipsToday && now.moment().isSame(occurrence, "day")) {
         return "skip";
