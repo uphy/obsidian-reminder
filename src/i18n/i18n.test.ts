@@ -122,10 +122,18 @@ describe("setLanguage()", () => {
 });
 
 describe("language resolution", () => {
-  test("maps Simplified and Traditional Chinese tags to zh-cn", () => {
+  test("maps Simplified Chinese tags to zh-cn", () => {
     expect(languageFromTag("zh")).toBe("zh-cn");
-    expect(languageFromTag("zh-TW")).toBe("zh-cn");
+    expect(languageFromTag("zh-CN")).toBe("zh-cn");
     expect(languageFromTag("zh_CN")).toBe("zh-cn");
+  });
+
+  test("maps Traditional Chinese tags to zh-tw", () => {
+    expect(languageFromTag("zh-TW")).toBe("zh-tw");
+    expect(languageFromTag("zh_TW")).toBe("zh-tw");
+    expect(languageFromTag("zh-Hant")).toBe("zh-tw");
+    expect(languageFromTag("zh-HK")).toBe("zh-tw");
+    expect(languageFromTag("zh-MO")).toBe("zh-tw");
   });
 
   test("maps Japanese tags to ja", () => {
@@ -171,10 +179,10 @@ describe("automatic language detection", () => {
     expect(resolveLanguage("auto")).toBe("zh-cn");
   });
 
-  test("falls back to the document language, mapping zh-TW to zh-cn", () => {
+  test("falls back to the document language, mapping zh-TW to zh-tw", () => {
     document.documentElement.lang = "zh-TW";
 
-    expect(resolveLanguage("auto")).toBe("zh-cn");
+    expect(resolveLanguage("auto")).toBe("zh-tw");
   });
 
   test("prefers Obsidian's stored language over the document language", () => {
@@ -208,6 +216,7 @@ describe("languageLabel()", () => {
   test("shows each language in its own language, and translates auto", () => {
     expect(languageLabel("en")).toBe("English");
     expect(languageLabel("zh-cn")).toBe("简体中文");
+    expect(languageLabel("zh-tw")).toBe("繁體中文");
     expect(languageLabel("ja")).toBe("日本語");
     expect(languageLabel("auto")).toBe("Automatic (follow Obsidian)");
 
@@ -294,6 +303,7 @@ describe("translated dictionaries", () => {
       Object.keys(translationsOf(language)).sort();
 
     expect(keysOf("ja")).toEqual(keysOf("zh-cn"));
+    expect(keysOf("zh-tw")).toEqual(keysOf("zh-cn"));
   });
 
   test("ja translates into Japanese", () => {

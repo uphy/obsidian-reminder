@@ -1,5 +1,6 @@
 import { ja } from "./ja";
 import { zhCN } from "./zh-cn";
+import { zhTW } from "./zh-tw";
 
 /**
  * Plugin-local UI translations.
@@ -20,7 +21,7 @@ import { zhCN } from "./zh-cn";
  * this plugin writes to the vault.
  */
 
-export type LanguageCode = "en" | "ja" | "zh-cn";
+export type LanguageCode = "en" | "ja" | "zh-cn" | "zh-tw";
 
 /**
  * The value persisted in the "Language" setting. `"auto"` follows Obsidian's
@@ -33,6 +34,7 @@ export const LANGUAGE_CODES: ReadonlyArray<LanguageCode> = [
   "en",
   "ja",
   "zh-cn",
+  "zh-tw",
 ];
 
 /** Every value the "Language" setting can hold, in dropdown order. */
@@ -46,6 +48,7 @@ const LANGUAGE_NATIVE_NAMES: Record<LanguageCode, string> = {
   en: "English",
   ja: "日本語",
   "zh-cn": "简体中文",
+  "zh-tw": "繁體中文",
 };
 
 export type TranslationParams = Record<string, string | number>;
@@ -54,6 +57,7 @@ const dictionaries: Record<LanguageCode, Record<string, string>> = {
   en: {},
   ja,
   "zh-cn": zhCN,
+  "zh-tw": zhTW,
 };
 
 let languageSetting: LanguageSetting = "auto";
@@ -116,6 +120,18 @@ export function languageFromTag(tag: string): LanguageCode {
   const normalized = tag.trim().toLowerCase().replace(/_/g, "-");
   if (normalized === "ja" || normalized.startsWith("ja-")) {
     return "ja";
+  }
+  if (
+    normalized === "zh-tw" ||
+    normalized.startsWith("zh-tw-") ||
+    normalized === "zh-hant" ||
+    normalized.startsWith("zh-hant-") ||
+    normalized === "zh-hk" ||
+    normalized.startsWith("zh-hk-") ||
+    normalized === "zh-mo" ||
+    normalized.startsWith("zh-mo-")
+  ) {
+    return "zh-tw";
   }
   if (normalized.startsWith("zh")) {
     return "zh-cn";
@@ -249,6 +265,15 @@ const WEEKDAY_NAMES: Record<LanguageCode, ReadonlyArray<string>> = {
     "星期五",
     "星期六",
   ],
+  "zh-tw": [
+    "星期日",
+    "星期一",
+    "星期二",
+    "星期三",
+    "星期四",
+    "星期五",
+    "星期六",
+  ],
 };
 
 /** Short weekday names for the calendar header, indexed by `day()` (0 = Sunday). */
@@ -256,6 +281,7 @@ const WEEKDAY_SHORT_NAMES: Record<LanguageCode, ReadonlyArray<string>> = {
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   ja: ["日", "月", "火", "水", "木", "金", "土"],
   "zh-cn": ["日", "一", "二", "三", "四", "五", "六"],
+  "zh-tw": ["日", "一", "二", "三", "四", "五", "六"],
 };
 
 /** Short month names for the calendar header, indexed by month (0 = January). */
@@ -289,6 +315,20 @@ const MONTH_SHORT_NAMES: Record<LanguageCode, ReadonlyArray<string>> = {
     "12月",
   ],
   "zh-cn": [
+    "1月",
+    "2月",
+    "3月",
+    "4月",
+    "5月",
+    "6月",
+    "7月",
+    "8月",
+    "9月",
+    "10月",
+    "11月",
+    "12月",
+  ],
+  "zh-tw": [
     "1月",
     "2月",
     "3月",
