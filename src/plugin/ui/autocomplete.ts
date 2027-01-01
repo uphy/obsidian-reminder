@@ -55,7 +55,7 @@ export class AutoComplete {
     if (trigger.length === 0) {
       return false;
     }
-    if (changeObj.text.contains(trigger.charAt(trigger.length - 1))) {
+    if (changeObj.text.includes(trigger.charAt(trigger.length - 1))) {
       const line =
         cmEditor.getLine(changeObj.from.line).substring(0, changeObj.to.ch) +
         changeObj.text.join("\n");
