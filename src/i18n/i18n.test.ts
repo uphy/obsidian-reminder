@@ -283,6 +283,24 @@ describe.each(LANGUAGE_CODES.filter((language) => language !== "en"))(
       expect(mismatched).toEqual([]);
     });
 
+    test("adds no second full stop after a sentence passed as a value", () => {
+      setLanguage(language);
+      // The connection test passes the whole failure sentence as `{step}`.
+      const step = t("{step} failed ({detail}).", {
+        step: t("Deleting the test message"),
+        detail: "HTTP 500",
+      });
+      const text = t(
+        "{step} It stays scheduled until the next sync removes it.",
+        { step },
+      );
+      setLanguage("en");
+
+      expect(step).toMatch(/。$/);
+      expect(text.startsWith(step)).toBe(true);
+      expect(text).not.toMatch(/。\s*。/);
+    });
+
     test("is only consulted for non-English languages", () => {
       setLanguage(language);
       expect(hasTranslation("Reminder time")).toBe(true);

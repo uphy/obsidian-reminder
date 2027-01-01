@@ -171,7 +171,7 @@ export const zhCN: Record<string, string> = {
     "{step}失败（{detail}）。请检查服务器 URL。",
   "{step} failed ({detail}).": "{step}失败（{detail}）。",
   "{step} It stays scheduled until the next sync removes it.":
-    "{step}。这条消息会一直保持调度状态，直到下次同步将其移除。",
+    "{step}这条消息会一直保持调度状态，直到下次同步将其移除。",
   "Connected. Reading, publishing and deleting all succeeded.":
     "连接成功：读取、发布和删除都正常。",
   "Could not reach {serverUrl}: {error}": "无法连接到 {serverUrl}：{error}",
