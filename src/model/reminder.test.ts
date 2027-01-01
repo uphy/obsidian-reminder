@@ -420,6 +420,43 @@ describe("Reminders#replaceFile()", (): void => {
 
     expect(reminders.reminders[0]?.muteNotification).toBe(false);
   });
+
+  test("duplicate muted reminders in the same note stay muted after a reload", (): void => {
+    const reminders = new Reminders(() => {});
+    const time = DateTime.parse("2026-12-01 09:00");
+    const first = Reminder.ofLine("file.md", "Take medication", time, 0, false);
+    const second = Reminder.ofLine(
+      "file.md",
+      "Take medication",
+      time,
+      1,
+      false,
+    );
+    reminders.replaceFile("file.md", [first, second]);
+    first.muteNotification = true;
+    second.muteNotification = true;
+
+    reminders.replaceFile("file.md", [
+      Reminder.ofLine("file.md", "Take medication", time, 0, false),
+      Reminder.ofLine("file.md", "Take medication", time, 1, false),
+      Reminder.ofLine(
+        "file.md",
+        "Check appointment",
+        DateTime.parse("2026-12-02 09:00"),
+        2,
+        false,
+      ),
+    ]);
+
+    const medication = reminders.reminders.filter(
+      (reminder) => reminder.title === "Take medication",
+    );
+    expect(medication).toHaveLength(2);
+    expect(medication.map((reminder) => reminder.muteNotification)).toEqual([
+      true,
+      true,
+    ]);
+  });
 });
 
 describe("Reminders#timeOfDay()", (): void => {
