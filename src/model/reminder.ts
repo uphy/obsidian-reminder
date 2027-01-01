@@ -295,10 +295,10 @@ export class Reminders {
             mute = old.muteNotification;
           }
         }
-        keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
         if (mute !== undefined) {
           reminder.muteNotification = mute;
         }
+        keyToMuteNotification.set(reminder.key(), reminder.muteNotification);
       }
     }
     // update
