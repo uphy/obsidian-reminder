@@ -171,7 +171,7 @@ export const zhTW: Record<string, string> = {
     "{step}失敗（{detail}）。請檢查伺服器網址。",
   "{step} failed ({detail}).": "{step}失敗（{detail}）。",
   "{step} It stays scheduled until the next sync removes it.":
-    "{step}。這則訊息會保持排程狀態，直到下次同步將它移除。",
+    "{step}這則訊息會保持排程狀態，直到下次同步將它移除。",
   "Connected. Reading, publishing and deleting all succeeded.":
     "連線成功：讀取、發布和刪除都正常。",
   "Could not reach {serverUrl}: {error}": "無法連線到 {serverUrl}：{error}",
@@ -385,7 +385,8 @@ export const zhTW: Record<string, string> = {
   'The list of a task\'s reminders. Handled reminders are recorded in this name with "-done" appended.':
     "任務的提醒清單。已處理的提醒記錄在此名稱加上「-done」的屬性中。",
   "Due property": "到期屬性",
-  'The date a reminder "before due" counts from.': "「到期前」提醒所依據的日期。",
+  'The date a reminder "before due" counts from.':
+    "「到期前」提醒所依據的日期。",
   "Scheduled property": "排程屬性",
   'The date a reminder "before scheduled" counts from.':
     "「排程前」提醒所依據的日期。",
